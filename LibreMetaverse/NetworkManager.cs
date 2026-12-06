@@ -717,8 +717,15 @@ namespace LibreMetaverse
             {
                 Logger.Info($"Moving to another simulator; sending CompleteAgentMovement to {simulator.Name}", Client);
                 // Move in to this simulator
-                simulator.handshakeComplete = false;
-                simulator.UseCircuitCode(true);
+                if (ReuseCircuitForMoveIn(simulator))
+                {
+                    Logger.Debug($"Circuit to {simulator.Name} is up; moving in without a new UseCircuitCode", Client);
+                }
+                else
+                {
+                    simulator.handshakeComplete = false;
+                    simulator.UseCircuitCode(true);
+                }
                 Client.Self.CompleteAgentMovement(simulator);
 
                 // We're already connected to this server, but need to set it to the default
@@ -1203,6 +1210,16 @@ namespace LibreMetaverse
             }
         }
 
+        /// <summary>
+        /// With <see cref="AgentSettings.FastRegionCrossing"/>, crossing in to a simulator whose circuit is already
+        /// connected and handshaken goes straight to CompleteAgentMovement, as the Second Life viewer does
+        /// </summary>
+        internal bool ReuseCircuitForMoveIn(Simulator simulator)
+        {
+            return Client.Settings.Agent.FastRegionCrossing && Client.Self.IsCrossingRegion
+                && simulator.Connected && simulator.HandshakeComplete;
+        }
+
         private void SetCurrentSim(Simulator simulator, Uri? seedcaps)
         {
             if (simulator == CurrentSim) 
@@ -1476,7 +1493,7 @@ namespace LibreMetaverse
                     AgentID = Client.Self.AgentID,
                     SessionID = Client.Self.SessionID
                 },
-                RegionInfo = { Flags = 0x1 | 0x2 | 0x4 } // 0x3 == 
+                RegionInfo = { Flags = RegionHandshakeReplyFlags(simulator) }
             };
             SendPacket(reply, simulator);
 
@@ -1484,6 +1501,18 @@ namespace LibreMetaverse
             simulator.connected = true;
             simulator.handshakeComplete = true;
             simulator.ConnectedEvent.Set();
+        }
+
+        /// <summary>
+        /// RegionHandshakeReply flags: 0x1 send all cacheable objects, 0x2 our object cache is empty (send full
+        /// updates rather than cache probes), 0x4 we support self appearance. 0x2 is left out when
+        /// <see cref="ObjectManager.CacheProvider"/> already has entries for this region.
+        /// </summary>
+        internal uint RegionHandshakeReplyFlags(Simulator simulator)
+        {
+            const uint flags = 0x1 | 0x2 | 0x4;
+            var cache = Client.Objects?.CacheProvider;
+            return cache != null && cache.HasEntries(simulator.Handle, simulator.ID) ? flags & ~0x2u : flags;
         }
 
         protected void EnableSimulatorHandler(string capsKey, IMessage message, Simulator simulator)

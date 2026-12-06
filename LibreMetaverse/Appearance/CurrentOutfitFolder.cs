@@ -65,6 +65,12 @@ namespace LibreMetaverse.Appearance
         /// </summary>
         public int MaxClothingLayers => AppearanceManager.WEARABLE_COUNT_MAX;
 
+        /// <summary>
+        /// How long AttachAsync waits for the simulator to actually confirm an attach request before
+        /// giving up on it, matching the real viewer's MAX_ATTACHMENT_REQUEST_LIFETIME.
+        /// </summary>
+        public static readonly TimeSpan AttachmentConfirmationTimeout = TimeSpan.FromSeconds(30);
+
         private readonly SemaphoreSlim cofInitLock = new SemaphoreSlim(1, 1);
         private Task<bool>? cofInitTask;
 
@@ -805,7 +811,10 @@ namespace LibreMetaverse.Appearance
         }
 
         /// <summary>
-        /// Attempt to attach an object to a specific attachment point
+        /// Attempt to attach an object to a specific attachment point. Waits for the simulator to confirm
+        /// the attach actually happened (up to <see cref="AttachmentConfirmationTimeout"/>) before creating
+        /// its COF link or reporting the change, so a request that silently fails server-side doesn't leave
+        /// a COF link for something that was never actually worn.
         /// </summary>
         /// <param name="item">Item to be attached</param>
         /// <param name="point">Attachment point</param>
@@ -820,12 +829,77 @@ namespace LibreMetaverse.Appearance
 
             client.Appearance.Attach(item, point, replace);
 
+            var confirmed = await client.Appearance.WaitForAttachmentConfirmationAsync(
+                new List<UUID> { item.ResolvedItemID }, AttachmentConfirmationTimeout, cancellationToken);
+            if (confirmed.Count == 0)
+            {
+                Logger.Warn($"Attach request for {item.Name} ({item.ResolvedItemID}) was never confirmed by the simulator; not linking it in COF.", client);
+                return;
+            }
+
             await policy.ReportItemChangeAsync(new List<InventoryItem>() { item }, new List<InventoryItem>(), cancellationToken);
             await AddLink(item, cancellationToken);
         }
 
         /// <summary>
-        /// Remove attachment
+        /// Attempt to attach multiple objects in a single packet, each to its own specified attachment
+        /// point. Items that fail <see cref="CanAttachItemAsync"/> (already attached, in trash, etc.) are
+        /// skipped, same as the single-item overload. Waits for the simulator to confirm each attach (up
+        /// to <see cref="AttachmentConfirmationTimeout"/>) before creating COF links or reporting the
+        /// change; items that never get confirmed are skipped rather than linked speculatively.
+        /// </summary>
+        /// <param name="items">Items to attach, with the point to attach each one to and whether to
+        /// replace any existing attachment already on that point</param>
+        /// <param name="cancellationToken"></param>
+        public async Task AttachAsync(IReadOnlyList<(InventoryItem Item, AttachmentPoint Point, bool Replace)> items,
+            CancellationToken cancellationToken = default)
+        {
+            var toAttach = new List<(InventoryItem Item, AttachmentPoint Point, bool Replace)>();
+            foreach (var entry in items)
+            {
+                if (await CanAttachItemAsync(entry.Item, cancellationToken))
+                {
+                    toAttach.Add(entry);
+                }
+            }
+
+            if (toAttach.Count == 0)
+            {
+                return;
+            }
+
+            client.Appearance.AddAttachments(toAttach, removeExistingFirst: false);
+
+            var requestedIds = toAttach.Select(e => e.Item.ResolvedItemID).ToList();
+            var confirmedIds = await client.Appearance.WaitForAttachmentConfirmationAsync(
+                requestedIds, AttachmentConfirmationTimeout, cancellationToken);
+
+            var attachedItems = toAttach.Where(e => confirmedIds.Contains(e.Item.ResolvedItemID))
+                .Select(e => e.Item).ToList();
+
+            if (attachedItems.Count < toAttach.Count)
+            {
+                var unconfirmed = toAttach.Where(e => !confirmedIds.Contains(e.Item.ResolvedItemID));
+                foreach (var entry in unconfirmed)
+                {
+                    Logger.Warn($"Attach request for {entry.Item.Name} ({entry.Item.ResolvedItemID}) was never confirmed by the simulator; not linking it in COF.", client);
+                }
+            }
+
+            if (attachedItems.Count == 0)
+            {
+                return;
+            }
+
+            await policy.ReportItemChangeAsync(attachedItems, new List<InventoryItem>(), cancellationToken);
+            await AddLinks(attachedItems, cancellationToken);
+        }
+
+        /// <summary>
+        /// Remove attachment. Waits for the simulator to confirm the detach actually happened (up to
+        /// <see cref="AttachmentConfirmationTimeout"/>, via a KillObject for the attached primitive) before
+        /// removing its COF link, matching the real viewer's LLAppearanceMgr::unregisterAttachment ordering.
+        /// If the detach is never confirmed, the COF link is left in place rather than removed speculatively.
         /// </summary>
         /// <param name="item">Inventory item to be detached</param>
         /// <param name="cancellationToken"></param>
@@ -837,6 +911,14 @@ namespace LibreMetaverse.Appearance
             }
 
             client.Appearance.Detach(item);
+
+            var confirmed = await client.Appearance.WaitForDetachConfirmationAsync(
+                new List<UUID> { item.ResolvedItemID }, AttachmentConfirmationTimeout, cancellationToken);
+            if (confirmed.Count == 0)
+            {
+                Logger.Warn($"Detach request for {item.Name} ({item.ResolvedItemID}) was never confirmed by the simulator; leaving its COF link in place.", client);
+                return;
+            }
 
             await policy.ReportItemChangeAsync(new List<InventoryItem>(), new List<InventoryItem>() { item }, cancellationToken);
             await RemoveLinksTo(new List<InventoryItem>() { item }, cancellationToken);
@@ -1422,6 +1504,13 @@ namespace LibreMetaverse.Appearance
         /// The specified items may either be actual items, or links to actual items. Links will be resolved to actual
         /// items internally.
         /// </summary>
+        /// <remarks>
+        /// Clothing-layer wearables have no server confirmation signal (they aren't scene objects, so there's
+        /// no KillObject for them), so their COF links are removed immediately as before. Rigid attachments are
+        /// sent a detach request first and their COF links are only removed once the simulator confirms the
+        /// detach actually happened (or the wait times out), matching the real viewer's
+        /// LLAppearanceMgr::unregisterAttachment ordering -- see DetachAsync.
+        /// </remarks>
         /// <param name="requestedItemsToRemove">List of items (or item links) we want to remove all links to from our COF</param>
         /// <param name="cancellationToken"></param>
         public async Task RemoveFromOutfitAsync(List<InventoryItem> requestedItemsToRemove, CancellationToken cancellationToken = default)
@@ -1446,14 +1535,43 @@ namespace LibreMetaverse.Appearance
                 }
             }
 
-            try
+            var attachmentsToRemove = itemsToRemove.Where(i => i is InventoryAttachment || i is InventoryObject).ToList();
+            var wearablesToRemove = itemsToRemove.Except(attachmentsToRemove).ToList();
+
+            var confirmedAttachmentRemovals = new List<InventoryItem>();
+            if (attachmentsToRemove.Count > 0)
             {
-                await RemoveLinksTo(itemsToRemove, cancellationToken);
-                await policy.ReportItemChangeAsync(new List<InventoryItem>(), itemsToRemove, cancellationToken);
+                foreach (var attachment in attachmentsToRemove)
+                {
+                    client.Appearance.Detach(attachment.ResolvedItemID);
+                }
+
+                var requestedIds = attachmentsToRemove.Select(a => a.ResolvedItemID).ToList();
+                var confirmedIds = await client.Appearance.WaitForDetachConfirmationAsync(
+                    requestedIds, AttachmentConfirmationTimeout, cancellationToken);
+
+                confirmedAttachmentRemovals = attachmentsToRemove.Where(a => confirmedIds.Contains(a.ResolvedItemID)).ToList();
+
+                if (confirmedAttachmentRemovals.Count < attachmentsToRemove.Count)
+                {
+                    var unconfirmed = attachmentsToRemove.Where(a => !confirmedIds.Contains(a.ResolvedItemID));
+                    foreach (var item in unconfirmed)
+                    {
+                        Logger.Warn($"Detach request for {item.Name} ({item.ResolvedItemID}) was never confirmed by the simulator; leaving its COF link in place.", client);
+                    }
+                }
             }
-            finally
+
+            var itemsActuallyRemoved = wearablesToRemove.Concat(confirmedAttachmentRemovals).ToList();
+            if (itemsActuallyRemoved.Count > 0)
             {
-                client.Appearance.RemoveFromOutfit(itemsToRemove);
+                await RemoveLinksTo(itemsActuallyRemoved, cancellationToken);
+                await policy.ReportItemChangeAsync(new List<InventoryItem>(), itemsActuallyRemoved, cancellationToken);
+            }
+
+            if (wearablesToRemove.Count > 0)
+            {
+                client.Appearance.RemoveFromOutfit(wearablesToRemove);
             }
         }
 

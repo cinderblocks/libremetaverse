@@ -676,9 +676,16 @@ namespace LibreMetaverse
             var simulator = e.Simulator;
 
             var update = (ObjectUpdateCompressedPacket)packet;
+            var cacheProvider = _replayingCacheProvider ? null : CacheProvider;
 
             foreach (var block in update.ObjectData)
             {
+                if (cacheProvider != null)
+                {
+                    try { cacheProvider.Store(simulator.Handle, simulator.ID, block); }
+                    catch (Exception ex) { Logger.Debug("Object cache: " + ex.Message, Client); }
+                }
+
                 var i = 0;
 
                 try
@@ -907,6 +914,23 @@ namespace LibreMetaverse
                         //int textureAnimLength = (int)Utils.BytesToUIntBig(block.Data, i);
                         i += 4;
                         prim.TextureAnim = new Primitive.TextureAnimation(block.Data, i);
+                        // The newer particle form follows the texture animation, so the cursor has
+                        // to advance past this block (its 4-byte length was already skipped).
+                        if ((flags & CompressedFlags.HasParticlesNew) != 0)
+                            i += (int)Utils.BytesToUInt(block.Data, i - 4);
+                    }
+
+                    // Particle system (newer form: S32 system size, system, S32 data size, data)
+                    if ((flags & CompressedFlags.HasParticlesNew) != 0)
+                    {
+                        int sysSize = Utils.BytesToInt(block.Data, i);
+                        int dataSize = Utils.BytesToInt(block.Data, i + 4 + sysSize);
+                        int total = 4 + sysSize + 4 + dataSize;
+                        if (sysSize >= 0 && dataSize >= 0 && i + total <= block.Data.Length)
+                        {
+                            prim.ParticleSys = new Primitive.ParticleSystem(block.Data, i, total);
+                            i += total;
+                        }
                     }
 
                     #endregion
@@ -941,13 +965,25 @@ namespace LibreMetaverse
 
                 var update = (ObjectUpdateCachedPacket)packet;
                 var ids = new List<uint>(update.ObjectData.Length);
+                var probes = new List<(uint LocalID, uint Crc)>(update.ObjectData.Length);
+                foreach (var odb in update.ObjectData) probes.Add((odb.ID, odb.CRC));
+
+                // Updates kept by CacheProvider with a matching CRC are replayed instead of requested
+                var cacheProvider = CacheProvider;
+                if (cacheProvider != null && simulator.ID != UUID.Zero)
+                {
+                    var hits = new List<ObjectUpdateCompressedPacket.ObjectDataBlock>();
+                    var misses = new HashSet<uint>(cacheProvider.Lookup(simulator.Handle, simulator.ID, probes, hits));
+                    if (hits.Count > 0)
+                    {
+                        ReplayFromCacheProvider(simulator, hits);
+                        probes.RemoveAll(p => !misses.Contains(p.LocalID));
+                    }
+                }
 
                 // Object caching is implemented when Client.Settings.World.CachePrimitives is true, otherwise request updates for all of these objects
-                foreach (var odb in update.ObjectData)
+                foreach (var (localID, crc) in probes)
                 {
-                    var localID = odb.ID;
-                    var crc = odb.CRC;
-
                     if (cachedPrimitives)
                     {
                         // DataPool may be null in some configurations; treat missing DataPool as needing request
@@ -959,6 +995,27 @@ namespace LibreMetaverse
                     ids.Add(localID);
                 }
                 RequestObjects(simulator, ids);
+            }
+        }
+
+        [ThreadStatic] private static bool _replayingCacheProvider;
+
+        /// <summary>Process a CacheProvider hit as if the region had sent it as a fresh compressed update</summary>
+        private void ReplayFromCacheProvider(Simulator simulator, List<ObjectUpdateCompressedPacket.ObjectDataBlock> blocks)
+        {
+            var packet = new ObjectUpdateCompressedPacket
+            {
+                RegionData = { RegionHandle = simulator.Handle, TimeDilation = ushort.MaxValue },
+                ObjectData = blocks.ToArray()
+            };
+            _replayingCacheProvider = true;
+            try
+            {
+                ObjectUpdateCompressedHandler(this, new PacketReceivedEventArgs(packet, simulator));
+            }
+            finally
+            {
+                _replayingCacheProvider = false;
             }
         }
 
@@ -986,10 +1043,24 @@ namespace LibreMetaverse
                 }
 
                 localIdsToKill.Add(objectToKill.ID);
-                OnKillObject(new KillObjectEventArgs(simulator, objectToKill.ID));
             }
 
-            OnKillObjects(new KillObjectsEventArgs(e.Simulator, localIdsToKill.ToArray()));
+            RemoveKilledObjects(simulator, localIdsToKill);
+        }
+
+        /// <summary>
+        /// Raise the kill events for <paramref name="localIdsToKill"/> and drop them, with everything linked or
+        /// attached to them, from <paramref name="simulator"/>'s object lists, the way a KillObject from that
+        /// simulator does.
+        /// </summary>
+        internal void RemoveKilledObjects(Simulator simulator, List<uint> localIdsToKill)
+        {
+            foreach (var localID in localIdsToKill)
+            {
+                OnKillObject(new KillObjectEventArgs(simulator, localID));
+            }
+
+            OnKillObjects(new KillObjectsEventArgs(simulator, localIdsToKill.ToArray()));
 
             var parentIndex = new Dictionary<uint, List<uint>>();
             foreach (var kv in simulator.ObjectsPrimitives)
