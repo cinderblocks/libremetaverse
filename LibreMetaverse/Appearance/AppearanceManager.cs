@@ -2703,49 +2703,70 @@ namespace LibreMetaverse
         }
 
         /// <summary>
-        /// The attachments to send for the Current Outfit folder: one block per item (the folder read lists a link
-        /// and its target, which resolve to the same item), without those
-        /// <see cref="AgentSettings.OutfitSendExclude"/> keeps off, without those already attached when
-        /// <see cref="AgentSettings.OutfitSendDetachAll"/> is off, in <see cref="AgentSettings.OutfitSendRank"/> order
+        /// What the outfit send has to change so that what's attached matches the Current Outfit folder
         /// </summary>
-        internal List<RezMultipleAttachmentsFromInvPacket.ObjectDataBlock> PrepareOutfitBlocks(
-            List<RezMultipleAttachmentsFromInvPacket.ObjectDataBlock> blocks)
+        internal sealed class OutfitDelta
         {
-            var settings = Client.Settings.Agent;
-            IEnumerable<RezMultipleAttachmentsFromInvPacket.ObjectDataBlock> result =
-                blocks.GroupBy(b => b.ItemID).Select(g => g.First());
-
-            var exclude = settings.OutfitSendExclude;
-            if (exclude != null)
-                result = result.Where(b => !exclude(b.ItemID, Utils.BytesToString(b.Name)));
-
-            if (!settings.OutfitSendDetachAll)
+            internal OutfitDelta(List<RezMultipleAttachmentsFromInvPacket.ObjectDataBlock> toAttach, List<UUID> toDetach)
             {
-                var attached = AttachedItemIdsInCurrentSim();
-                result = result.Where(b => !attached.Contains(b.ItemID));
+                ToAttach = toAttach;
+                ToDetach = toDetach;
             }
 
-            var rank = settings.OutfitSendRank;
-            if (rank != null)
-                result = result.OrderBy(b => rank(Utils.BytesToString(b.Name)));   // stable: equal ranks keep folder order
+            /// <summary>Objects the folder lists that aren't attached, one block per item, in folder order</summary>
+            internal List<RezMultipleAttachmentsFromInvPacket.ObjectDataBlock> ToAttach { get; }
 
-            var list = result.ToList();
-            if (list.Count != blocks.Count)
-                Logger.Debug($"Outfit send: {list.Count} of {blocks.Count} attachment blocks to send", Client);
-            return list;
+            /// <summary>Inventory item IDs of attached objects the folder doesn't list</summary>
+            internal List<UUID> ToDetach { get; }
+
+            /// <summary>True when what's attached already matches the folder</summary>
+            internal bool IsEmpty => ToAttach.Count == 0 && ToDetach.Count == 0;
         }
 
-        /// <summary>Inventory item IDs of the objects attached to our avatar in the current simulator</summary>
-        private HashSet<UUID> AttachedItemIdsInCurrentSim()
+        /// <summary>
+        /// Compares the objects the Current Outfit folder lists with the objects attached to us, by inventory item ID,
+        /// the way the viewer does after a bake (LLAgentWearables::findAttachmentsAddRemoveInfo). An item that's worn
+        /// counts as worn on whatever point it's on; the blocks to attach keep their ATTACHMENT_ADD point, so several
+        /// objects on one point are added next to each other rather than replacing each other. The folder read lists a
+        /// link and its target, which resolve to the same item, so each item is attached once. Attachments without an
+        /// inventory item (temporary attachments) have nothing the folder could list and are never detached.
+        /// </summary>
+        /// <param name="wanted">A block for each object the folder lists, in folder order; an item may appear twice</param>
+        /// <param name="attachedItemIds">Inventory item IDs of the objects attached to us</param>
+        internal static OutfitDelta DiffOutfit(IEnumerable<RezMultipleAttachmentsFromInvPacket.ObjectDataBlock> wanted,
+            IEnumerable<UUID> attachedItemIds)
         {
-            var ids = new HashSet<UUID>();
+            var attached = attachedItemIds.Where(id => id != UUID.Zero).Distinct().ToList();
+            var attachedSet = new HashSet<UUID>(attached);
+            var wantedIds = new HashSet<UUID>();
+            var toAttach = new List<RezMultipleAttachmentsFromInvPacket.ObjectDataBlock>();
+
+            foreach (var block in wanted)
+            {
+                if (wantedIds.Add(block.ItemID) && !attachedSet.Contains(block.ItemID))
+                    toAttach.Add(block);
+            }
+
+            return new OutfitDelta(toAttach, attached.Where(id => !wantedIds.Contains(id)).ToList());
+        }
+
+        /// <summary>
+        /// The outfit delta for the objects attached to us in the current simulator right now
+        /// </summary>
+        /// <param name="wanted">A block for each object the Current Outfit folder lists</param>
+        internal OutfitDelta ComputeOutfitDelta(IEnumerable<RezMultipleAttachmentsFromInvPacket.ObjectDataBlock> wanted)
+            => DiffOutfit(wanted, AttachedItemIdsInCurrentSim());
+
+        /// <summary>Inventory item IDs of the objects attached to our avatar in the current simulator</summary>
+        private List<UUID> AttachedItemIdsInCurrentSim()
+        {
+            var ids = new List<UUID>();
             var sim = Client.Network.CurrentSim;
-            var self = Client.Self.LocalID;
-            if (sim == null || self == 0) return ids;
+            if (sim == null || Client.Self.LocalID == 0) return ids;
 
             foreach (var prim in sim.ObjectsPrimitives.Values)
             {
-                if (prim?.NameValues == null || prim.ParentID != self) continue;
+                if (prim?.NameValues == null || !Client.Self.IsSelfIn(sim, prim.ParentID)) continue;
                 foreach (var nv in prim.NameValues)
                 {
                     if (nv.Name == "AttachItemID" && UUID.TryParse(nv.Value?.ToString() ?? string.Empty, out var id))
@@ -2753,6 +2774,33 @@ namespace LibreMetaverse
                 }
             }
             return ids;
+        }
+
+        /// <summary>
+        /// The RezMultipleAttachmentsFromInv that adds <paramref name="toAttach"/> to what's worn, or null when there's
+        /// nothing to add. FirstDetachAll is never set: objects that shouldn't be worn are detached one by one, so a
+        /// partial send never takes off what's already right.
+        /// </summary>
+        internal RezMultipleAttachmentsFromInvPacket? MakeOutfitAttachPacket(
+            List<RezMultipleAttachmentsFromInvPacket.ObjectDataBlock> toAttach)
+        {
+            if (toAttach.Count == 0) return null;
+
+            return new RezMultipleAttachmentsFromInvPacket
+            {
+                AgentData =
+                {
+                    AgentID = Client.Self.AgentID,
+                    SessionID = Client.Self.SessionID
+                },
+                HeaderData =
+                {
+                    CompoundMsgID = UUID.Random(),
+                    FirstDetachAll = false,
+                    TotalObjects = (byte)toAttach.Count
+                },
+                ObjectData = toAttach.ToArray()
+            };
         }
 
         /// <summary>
@@ -2861,35 +2909,27 @@ namespace LibreMetaverse
                 }
             }
 
-            blocks = PrepareOutfitBlocks(blocks);
-            if (blocks.Count == 0)
+            var delta = ComputeOutfitDelta(blocks);
+            if (delta.IsEmpty)
             {
-                // Nothing to attach, whether because everything's already on (OutfitSendDetachAll off) or
-                // OutfitSendExclude filtered out everything there was to send. Either way, don't send a
-                // FirstDetachAll=true packet with zero objects just because the filtered list is empty --
-                // that would detach the whole avatar as a side effect of an exclude predicate, not because
-                // anyone asked to clear the outfit.
-                Logger.Debug("Outfit send: nothing to send after filtering", Client);
+                // What's attached already matches the folder. Send nothing: an empty RezMultipleAttachmentsFromInv
+                // is at best noise, and with FirstDetachAll it would take the whole avatar's attachments off.
+                Logger.Debug("Outfit send: what's attached already matches the 'Current Outfit' folder", Client);
                 return;
             }
 
-            var attachmentsPacket = new RezMultipleAttachmentsFromInvPacket
-            {
-                AgentData =
-                {
-                    AgentID = Client.Self.AgentID,
-                    SessionID = Client.Self.SessionID
-                },
-                HeaderData =
-                {
-                    CompoundMsgID = UUID.Random(),
-                    FirstDetachAll = Client.Settings.Agent.OutfitSendDetachAll,
-                    TotalObjects = (byte)blocks.Count
-                },
-                ObjectData = blocks.ToArray()
-            };
+            Logger.Debug($"Outfit send: {delta.ToAttach.Count} to attach, {delta.ToDetach.Count} to detach", Client);
 
-            Client.Network.SendPacket(attachmentsPacket);
+            foreach (var itemId in delta.ToDetach)
+            {
+                Detach(itemId);
+            }
+
+            var attachmentsPacket = MakeOutfitAttachPacket(delta.ToAttach);
+            if (attachmentsPacket != null)
+            {
+                Client.Network.SendPacket(attachmentsPacket);
+            }
         }
 
         /// <summary>
@@ -3594,9 +3634,9 @@ namespace LibreMetaverse
                         if (await UpdateAvatarAppearanceAsync(cancellationToken).ConfigureAwait(false))
                         {
                             ServerBakingDone = true;
-                            // Re-rez attachments in the new region after a successful server bake.
-                            // The SL viewer sends RezMultipleAttachmentsFromInv with FirstDetachAll=true
-                            // after every region crossing once the bake is confirmed.
+                            // Bring the attachments in line with the Current Outfit folder after a successful
+                            // server bake: like the SL viewer, attach only what's missing and detach only what
+                            // the folder doesn't list (see SendOutfitToCurrentSimulatorAsync).
                             // Guard: two appearance passes (AgentWearablesUpdate handler and
                             // Simulator_OnCapabilitiesReceived) can race here on teleport.
                             // _lastSentOutfitCOFVersion is reset to -1 in Network_OnSimChanged so
@@ -3609,13 +3649,7 @@ namespace LibreMetaverse
                                 shouldSend = v > _lastSentOutfitCOFVersion;
                                 if (shouldSend) _lastSentOutfitCOFVersion = v;
                             }
-                            // Client is a readonly non-null field; the ?. a few lines up on an unrelated
-                            // chain (Client?.Network?.CurrentSim?.Caps) is what makes the analyzer think
-                            // otherwise here.
-                            var agentSettings = Client!.Settings.Agent;
-                            if (shouldSend && !agentSettings.SendOutfitAfterBake)
-                                Logger.Debug("Not sending the outfit after the server bake (Settings.Agent.SendOutfitAfterBake is off)", Client);
-                            else if (shouldSend)
+                            if (shouldSend)
                                 await SendOutfitToCurrentSimulatorAsync(cancellationToken).ConfigureAwait(false);
                             else
                                 Logger.Debug($"Skipping duplicate outfit send (already sent for COF v{_lastSentOutfitCOFVersion})", Client);
