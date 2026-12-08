@@ -82,9 +82,9 @@ namespace LibreMetaverse.Tests
         }
 
         [Test]
-        public void IsOffByDefault()
+        public void IsOnByDefault()
         {
-            Assert.That(new Settings(_client).Agent.FastRegionCrossing, Is.False);
+            Assert.That(new Settings(_client).Agent.FastRegionCrossing, Is.True);
         }
 
         [TestCase("PreparingCross", true)]
