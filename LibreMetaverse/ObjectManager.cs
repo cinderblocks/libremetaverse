@@ -2282,6 +2282,39 @@ namespace LibreMetaverse
                 return new List<LegacyMaterial>();
             }
 
+            var uri = sim.Caps.CapabilityURI("RenderMaterials");
+
+            if (uri == null)
+            {
+                Logger.Debug("RenderMaterials capability unavailable.", Client);
+                return new List<LegacyMaterial>();
+            }
+
+            var materialList = materials as IList<UUID> ?? materials.ToList();
+            if (materialList.Count == 0) { return new List<LegacyMaterial>(); }
+
+            // The simulator caps how many material IDs it accepts in one RenderMaterials request
+            // (LLViewerRegion::getMaxMaterialsPerTransaction, 50 if the region hasn't advertised a
+            // limit) -- sending more than that in one POST risks silent truncation or rejection,
+            // so split into chunks of at most that size.
+            int maxPerRequest = sim.Features?.MaxMaterialsPerTransaction ?? 0;
+            if (maxPerRequest <= 0) { maxPerRequest = 50; }
+
+            var matsToReturn = new List<LegacyMaterial>();
+            for (int offset = 0; offset < materialList.Count; offset += maxPerRequest)
+            {
+                var batch = materialList.Skip(offset).Take(maxPerRequest).ToList();
+                matsToReturn.AddRange(await RequestMaterialsBatchAsync(uri, batch, cancellationToken).ConfigureAwait(false));
+            }
+
+            return matsToReturn;
+        }
+
+        /// <summary>Posts one RenderMaterials request for <paramref name="materials"/> (already
+        /// chunked to the region's own limit by the caller) and returns whatever the simulator
+        /// sends back.</summary>
+        private async Task<IEnumerable<LegacyMaterial>> RequestMaterialsBatchAsync(Uri uri, IList<UUID> materials, CancellationToken cancellationToken)
+        {
             var array = new OSDArray();
 
             // Material IDs go out as 16-byte binary, like the viewer's LLMaterialID::asLLSD(); the
@@ -2295,14 +2328,6 @@ namespace LibreMetaverse
             {
                 {"Zipped", Helpers.ZCompressOSD(array)}
             });
-
-            var uri = sim.Caps.CapabilityURI("RenderMaterials");
-
-            if (uri == null)
-            {
-                Logger.Debug("RenderMaterials capability unavailable.", Client);
-                return new List<LegacyMaterial>();
-            }
 
             List<LegacyMaterial> matsToReturn = new List<LegacyMaterial>();
 
