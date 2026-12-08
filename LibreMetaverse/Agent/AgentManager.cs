@@ -1657,6 +1657,59 @@ namespace LibreMetaverse
         }
 
         /// <summary>
+        /// Sets home location to the agent's current position via the modern HomeLocation
+        /// capability (LLAgent::requestSetHome's own path in the SL C++ viewer, which no longer
+        /// sends the legacy UDP SetStartLocationRequest at all). Falls back to that legacy
+        /// packet (<see cref="SetHome"/>) when the capability isn't available (older/third-party
+        /// grids) -- that fallback has no confirmation of its own, so this method returns false
+        /// for it.
+        /// </summary>
+        /// <param name="cancellationToken">Cancellation token for the request</param>
+        /// <returns>True if the simulator capability confirmed the new home location</returns>
+        public async Task<bool> SetHomeAsync(CancellationToken cancellationToken = default)
+        {
+            Uri? cap = Client.Network.CurrentSim?.Caps?.CapabilityURI("HomeLocation");
+            if (cap == null)
+            {
+                SetHome();
+                return false;
+            }
+
+            var pos = Client.Self.SimPosition;
+            var lookAt = Movement.Camera.AtAxis;
+            OSDMap request = new OSDMap
+            {
+                ["HomeLocation"] = new OSDMap
+                {
+                    ["LocationId"] = 1,
+                    ["LocationPos"] = new OSDMap { ["X"] = pos.X, ["Y"] = pos.Y, ["Z"] = pos.Z },
+                    ["LocationLookAt"] = new OSDMap { ["X"] = lookAt.X, ["Y"] = lookAt.Y, ["Z"] = lookAt.Z }
+                }
+            };
+
+            try
+            {
+                var (response, data) = await Client.HttpCapsClient.PostAsync(cap, OSDFormat.Xml, request, cancellationToken).ConfigureAwait(false);
+                if (data == null)
+                {
+                    Logger.Warn("HomeLocation capability returned no data.", Client);
+                    return false;
+                }
+
+                OSD result = OSDParser.Deserialize(data);
+                bool success = result is OSDMap map && map.TryGetValue("success", out var successVal) && successVal.AsBoolean();
+                if (!success)
+                    Logger.Warn("HomeLocation capability reported failure.", Client);
+                return success;
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                Logger.Warn("Failed to call HomeLocation capability: ", ex, Client);
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Move an agent in to a simulator. This packet is the last packet
         /// needed to complete the transition in to a new simulator
         /// </summary>
