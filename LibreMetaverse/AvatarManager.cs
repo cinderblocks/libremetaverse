@@ -596,6 +596,65 @@ namespace LibreMetaverse
         }
 
         /// <summary>
+        /// Check if the modern avatar-picker search capability is available. When it isn't
+        /// (older/third-party grids), callers should fall back to the legacy UDP
+        /// AvatarPickerRequest/AvatarPickerReply pair (<see cref="RequestAvatarNameSearch"/>) --
+        /// the same fallback order the SL C++ viewer's own LLFloaterAvatarPicker::find uses.
+        /// </summary>
+        public bool AvatarPickerSearchAvailable()
+        {
+            return Client.Network.CurrentSim?.Caps?.CapabilityURI("AvatarPickerSearch") != null;
+        }
+
+        /// <summary>
+        /// Searches for avatars by name via the AvatarPickerSearch capability, which matches
+        /// both legacy and display names (the legacy UDP AvatarPickerRequest/AvatarPickerReply
+        /// pair only matches legacy names). Mirrors LLFloaterAvatarPicker::find's own capability
+        /// path, including its "." -&gt; " " substitution before escaping the query.
+        /// </summary>
+        /// <param name="name">Full or partial name to search for</param>
+        /// <param name="pageSize">Maximum number of results to return (the SL C++ viewer always requests 100)</param>
+        /// <param name="cancellationToken">Cancellation token for the request</param>
+        /// <returns>Matching avatars, or an empty array on failure, no capability, or no match</returns>
+        public async Task<AgentDisplayName[]> AvatarPickerSearchAsync(string name, int pageSize = 100, CancellationToken cancellationToken = default)
+        {
+            var cap = Client.Network.CurrentSim?.Caps?.CapabilityURI("AvatarPickerSearch");
+            if (cap == null || string.IsNullOrEmpty(name))
+                return Array.Empty<AgentDisplayName>();
+
+            // Capability URLs don't end in '/', but one is needed to parse query parameters
+            // correctly -- same fixup LLFloaterAvatarPicker::find applies before appending its own.
+            var baseUrl = cap.AbsoluteUri.EndsWith("/") ? cap.AbsoluteUri : cap.AbsoluteUri + "/";
+            var uri = new Uri($"{baseUrl}?page_size={pageSize}&names={Uri.EscapeDataString(name.Replace('.', ' '))}");
+
+            try
+            {
+                var (response, data) = await Client.HttpCapsClient.GetAsync(uri, cancellationToken);
+                if (data == null)
+                    return Array.Empty<AgentDisplayName>();
+
+                OSD result = OSDParser.Deserialize(data);
+                if (result is not OSDMap respMap)
+                    return Array.Empty<AgentDisplayName>();
+
+                if (respMap.TryGetValue("failure_reason", out var reason))
+                {
+                    Logger.Warn($"AvatarPickerSearch failed: {reason.AsString()}", Client);
+                    return Array.Empty<AgentDisplayName>();
+                }
+
+                return respMap.TryGetValue("agents", out var agentsOsd) && agentsOsd is OSDArray agents
+                    ? agents.Select(AgentDisplayName.FromOSD).ToArray()
+                    : Array.Empty<AgentDisplayName>();
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn("Failed to call AvatarPickerSearch capability: ", ex, Client);
+                return Array.Empty<AgentDisplayName>();
+            }
+        }
+
+        /// <summary>
         /// Start a request for Avatar Properties
         /// </summary>
         /// <param name="avatarid"></param>
