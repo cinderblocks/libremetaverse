@@ -57,6 +57,61 @@ namespace LibreMetaverse
         /// </summary>
         public bool MirrorsEnabled => Has("MirrorsEnabled");
 
+        /// <summary>True if this simulator renders terrain using PBR (physically based) materials.</summary>
+        public bool PBRTerrainEnabled => Has("PBRTerrainEnabled");
+
+        /// <summary>True if this simulator supports PBR material swatches, not just legacy Blinn-Phong ones.</summary>
+        public bool PBRMaterialSwatchEnabled => Has("PBRMaterialSwatchEnabled");
+
+        /// <summary>True if this simulator supports UV transforms on PBR terrain materials.</summary>
+        public bool PBRTerrainTransformsEnabled => Has("PBRTerrainTransformsEnabled");
+
+        /// <summary>True if this simulator's GLTF/PBR rendering pipeline is enabled.</summary>
+        public bool GLTFEnabled => Has("GLTFEnabled");
+
+        /// <summary>
+        /// Maximum triangle count permitted for an animated object (animesh) on this simulator, or
+        /// 0 if the simulator hasn't advertised a limit. Nested under the "AnimatedObjects" map,
+        /// matching LLViewerObject::getAnimatedObjectMaxTris.
+        /// </summary>
+        public int AnimatedObjectMaxTris =>
+            (Get("AnimatedObjects") as OSDMap)?["AnimatedObjectMaxTris"].AsInteger() ?? 0;
+
+        /// <summary>Maximum texture dimension (width/height, in pixels) this simulator allows, or 0 if unspecified.</summary>
+        public int MaxTextureResolution => Get("MaxTextureResolution")?.AsInteger() ?? 0;
+
+        /// <summary>True if this simulator advertises support for configurable physics shape types (box/prim/convex hull/etc.) on objects. Presence-only feature -- its value is a type list, not a boolean.</summary>
+        public bool PhysicsShapeTypes => Get("PhysicsShapeTypes") != null;
+
+        /// <summary>True if this simulator accepts mesh asset uploads.</summary>
+        public bool MeshUploadEnabled => Has("MeshUploadEnabled");
+
+        /// <summary>
+        /// True if this simulator supports Bakes on Mesh (baked avatar textures applied to mesh
+        /// attachments rather than only the system body). The wearable bake slots themselves
+        /// (<see cref="BakeType"/>) are always present in this library; this flag only tells you
+        /// whether the current region will actually honor them.
+        /// </summary>
+        public bool BakesOnMeshEnabled => Has("BakesOnMeshEnabled");
+
+        /// <summary>True if this simulator supports dynamic pathfinding (LSL pathfinding functions, pathfinding characters/linksets).</summary>
+        public bool DynamicPathfindingEnabled => Has("DynamicPathfindingEnabled");
+
+        /// <summary>True if this simulator supports per-avatar hover height adjustment.</summary>
+        public bool AvatarHoverHeightEnabled => Has("AvatarHoverHeightEnabled");
+
+        /// <summary>Maximum number of material entries permitted per RenderMaterials transaction, or 0 if unspecified (the SL C++ viewer falls back to 50 in that case).</summary>
+        public int MaxMaterialsPerTransaction => Get("MaxMaterialsPerTransaction")?.AsInteger() ?? 0;
+
+        /// <summary>RenderMaterials capability request throttle, in requests per second, or 0 if unspecified (the SL C++ viewer falls back to 1 request/sec in that case).</summary>
+        public double RenderMaterialsCapability => Get("RenderMaterialsCapability")?.AsReal() ?? 0d;
+
+        /// <summary>This region's voice server backend (e.g. "webrtc" or "vivox"), or an empty string if unspecified.</summary>
+        public string VoiceServerType => Get("VoiceServerType")?.AsString() ?? string.Empty;
+
+        /// <summary>This region's simulator host name, or an empty string if unspecified.</summary>
+        public string HostName => Get("HostName")?.AsString() ?? string.Empty;
+
         /// <summary>
         /// Returns true if Simulator Features has a given feature and corresponding true value
         /// </summary>
