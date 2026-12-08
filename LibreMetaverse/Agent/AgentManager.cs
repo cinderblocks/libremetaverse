@@ -2037,7 +2037,13 @@ namespace LibreMetaverse
                     return null;
                 }
 
-                return resultMap["new_asset"].AsUUID();
+                if (!resultMap.TryGetValue("new_asset", out var newAssetVal))
+                {
+                    Logger.Warn("Profile image upload reported complete but returned no new_asset id.", Client);
+                    return null;
+                }
+
+                return newAssetVal.AsUUID();
             }
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {
