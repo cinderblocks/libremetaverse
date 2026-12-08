@@ -469,6 +469,140 @@ namespace LibreMetaverse
         }
 
         /// <summary>
+        /// Reflection probe parameters (PARAMS_REFLECTION_PROBE = 0x90). Marks an object as a
+        /// Reflection Probe -- an invisible-by-default volume whose captured surroundings light
+        /// nearby PBR materials' indirect specular/diffuse term -- and, when <see cref="IsMirror"/>
+        /// is set, as a "hero probe": a dedicated real-time planar mirror rendered onto the
+        /// object's own faces. Corresponds to LLReflectionProbeParams in the SL C++ viewer.
+        /// </summary>
+        public class ReflectionProbeData
+        {
+            /// <summary>How strongly this probe's capture lights surrounding PBR surfaces
+            /// (LLReflectionProbeParams::mAmbiance, range [0, 100]).</summary>
+            public float Ambiance;
+            /// <summary>Far clip distance used when rendering this probe's capture, in metres
+            /// (LLReflectionProbeParams::mClipDistance, range [0, 1024]; 0 means "use the probe's
+            /// own influence-volume radius").</summary>
+            public float ClipDistance;
+            /// <summary>True for a box-shaped influence volume; false for a sphere (the object's
+            /// own scale/shape otherwise provides the volume's extent either way).</summary>
+            public bool IsBox;
+            /// <summary>True if avatars and other dynamic (non-static) objects should be
+            /// rendered into this probe's capture, not just static scene geometry.</summary>
+            public bool IsDynamic;
+            /// <summary>True if this probe is a "hero probe": in addition to lighting nearby PBR
+            /// materials, it renders a real-time mirror reflection directly onto the object's own
+            /// faces. Gated server-side on the region advertising the <c>MirrorsEnabled</c>
+            /// simulator feature (see <see cref="SimulatorFeatures.MirrorsEnabled"/>).</summary>
+            public bool IsMirror;
+
+            private const byte FlagBoxVolume = 0x01;
+            private const byte FlagDynamic = 0x02;
+            private const byte FlagMirror = 0x04;
+
+            /// <summary>
+            /// Default constructor
+            /// </summary>
+            public ReflectionProbeData()
+            {
+            }
+
+            /// <summary>
+            /// Decodes a reflection probe parameter: F32 ambiance, F32 clip distance, U8 flags
+            /// (LLReflectionProbeParams::unpack) -- 9 bytes, no padding.
+            /// </summary>
+            /// <param name="data"></param>
+            /// <param name="pos"></param>
+            public ReflectionProbeData(byte[] data, int pos)
+            {
+                if (data.Length - pos >= 9)
+                {
+                    Ambiance = Utils.BytesToFloat(data, pos);
+                    ClipDistance = Utils.BytesToFloat(data, pos + 4);
+                    byte flags = data[pos + 8];
+                    IsBox = (flags & FlagBoxVolume) != 0;
+                    IsDynamic = (flags & FlagDynamic) != 0;
+                    IsMirror = (flags & FlagMirror) != 0;
+                }
+                else
+                {
+                    Ambiance = 0f;
+                    ClipDistance = 0f;
+                    IsBox = false;
+                    IsDynamic = false;
+                    IsMirror = false;
+                }
+            }
+
+            /// <summary>
+            /// Encodes this parameter in the layout the constructor above reads
+            /// (LLReflectionProbeParams::pack).
+            /// </summary>
+            /// <returns></returns>
+            public byte[] GetBytes()
+            {
+                byte[] data = new byte[9];
+
+                Utils.FloatToBytes(Ambiance, data, 0);
+                Utils.FloatToBytes(ClipDistance, data, 4);
+
+                byte flags = 0;
+                if (IsBox) flags |= FlagBoxVolume;
+                if (IsDynamic) flags |= FlagDynamic;
+                if (IsMirror) flags |= FlagMirror;
+                data[8] = flags;
+
+                return data;
+            }
+
+            public OSD GetOSD()
+            {
+                OSDMap map = new OSDMap();
+
+                map["ambiance"] = OSD.FromReal(Ambiance);
+                map["clip_distance"] = OSD.FromReal(ClipDistance);
+                map["is_box"] = OSD.FromBoolean(IsBox);
+                map["is_dynamic"] = OSD.FromBoolean(IsDynamic);
+                map["is_mirror"] = OSD.FromBoolean(IsMirror);
+
+                return map;
+            }
+
+            public static ReflectionProbeData FromOSD(OSD osd)
+            {
+                ReflectionProbeData probe = new ReflectionProbeData();
+
+                if (osd.Type == OSDType.Map)
+                {
+                    OSDMap map = (OSDMap)osd;
+
+                    probe.Ambiance = (float)map["ambiance"].AsReal();
+                    probe.ClipDistance = (float)map["clip_distance"].AsReal();
+                    probe.IsBox = map["is_box"].AsBoolean();
+                    probe.IsDynamic = map["is_dynamic"].AsBoolean();
+                    probe.IsMirror = map["is_mirror"].AsBoolean();
+                }
+
+                return probe;
+            }
+
+            public override int GetHashCode()
+            {
+                return
+                    Ambiance.GetHashCode() ^
+                    ClipDistance.GetHashCode() ^
+                    IsBox.GetHashCode() ^
+                    IsDynamic.GetHashCode() ^
+                    IsMirror.GetHashCode();
+            }
+
+            public override string ToString()
+            {
+                return $"Ambiance: {Ambiance} ClipDistance: {ClipDistance} IsBox: {IsBox} IsDynamic: {IsDynamic} IsMirror: {IsMirror}";
+            }
+        }
+
+        /// <summary>
         /// Information on the light properties of a primitive as texture map
         /// </summary>
         public class LightImage
@@ -876,6 +1010,11 @@ namespace LibreMetaverse
         /// LLRenderMaterialParams in the SL C++ viewer.
         /// </summary>
         public Dictionary<int, UUID>? RenderMaterials;
+        /// <summary>
+        /// Reflection probe parameters (PARAMS_REFLECTION_PROBE = 0x90), or null if the object is
+        /// not a Reflection Probe. Corresponds to LLReflectionProbeParams in the SL C++ viewer.
+        /// </summary>
+        public ReflectionProbeData? ReflectionProbe;
         /// <summary>
         /// Current signaled animations for this object, or null if no ObjectAnimation packet has been received.
         /// Fully replaced on each ObjectAnimation update (not a delta).
@@ -1356,6 +1495,10 @@ namespace LibreMetaverse
                 {
                     RenderMaterials = ParseRenderMaterials(data, i, (int)paramLength);
                 }
+                else if (type == ExtraParamType.ReflectionProbe)
+                {
+                    ReflectionProbe = new ReflectionProbeData(data, i);
+                }
 
                 i += (int)paramLength;
                 totalLength += (int)paramLength + 6;
@@ -1458,6 +1601,7 @@ namespace LibreMetaverse
             byte[]? sculpt = null;
             byte[]? extendedMesh = null;
             byte[]? renderMaterials = null;
+            byte[]? reflectionProbe = null;
             byte[] buffer;
             int size = 1;
             int pos = 0;
@@ -1498,6 +1642,12 @@ namespace LibreMetaverse
             {
                 renderMaterials = GetRenderMaterialsBytes(RenderMaterials);
                 size += renderMaterials.Length + 6;
+                ++count;
+            }
+            if (ReflectionProbe != null)
+            {
+                reflectionProbe = ReflectionProbe.GetBytes();
+                size += reflectionProbe.Length + 6;
                 ++count;
             }
 
@@ -1577,6 +1727,17 @@ namespace LibreMetaverse
 
                 Buffer.BlockCopy(renderMaterials, 0, buffer, pos, renderMaterials.Length);
                 pos += renderMaterials.Length;
+            }
+            if (reflectionProbe != null)
+            {
+                Buffer.BlockCopy(Utils.UInt16ToBytes((ushort)ExtraParamType.ReflectionProbe), 0, buffer, pos, 2);
+                pos += 2;
+
+                Buffer.BlockCopy(Utils.UIntToBytes((uint)reflectionProbe.Length), 0, buffer, pos, 4);
+                pos += 4;
+
+                Buffer.BlockCopy(reflectionProbe, 0, buffer, pos, reflectionProbe.Length);
+                pos += reflectionProbe.Length;
             }
 
             return buffer;

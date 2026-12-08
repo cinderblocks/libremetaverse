@@ -50,6 +50,14 @@ namespace LibreMetaverse
         public bool LuaScriptsEnabled => Has("LuaScriptsEnabled");
 
         /// <summary>
+        /// True if the simulator supports real-time mirror ("hero probe") reflections on
+        /// Reflection Probe objects that have their IsMirror flag set
+        /// (<see cref="Primitive.ReflectionProbeData.IsMirror"/>). Matches the SL C++ viewer's own
+        /// gate (LLHeroProbeManager::update checks this exact key).
+        /// </summary>
+        public bool MirrorsEnabled => Has("MirrorsEnabled");
+
+        /// <summary>
         /// Returns true if Simulator Features has a given feature and corresponding true value
         /// </summary>
         /// <param name="feature"></param>
