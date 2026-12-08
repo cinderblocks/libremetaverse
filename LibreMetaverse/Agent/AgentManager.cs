@@ -38,6 +38,15 @@ using System.Threading.Tasks;
 
 namespace LibreMetaverse
 {
+    /// <summary>Which profile picture slot <see cref="AgentManager.UploadProfileImageAsync"/> uploads to.</summary>
+    public enum ProfileImageType
+    {
+        /// <summary>The main ("Second Life") profile picture.</summary>
+        SecondLife,
+        /// <summary>The "First Life" profile picture.</summary>
+        FirstLife
+    }
+
     /// <summary>
     /// Manager class for our own avatar
     /// </summary>
@@ -1973,6 +1982,68 @@ namespace LibreMetaverse
                 success = false;
             }
             return new AgentAccessEventArgs(success, AgentAccess);
+        }
+
+        /// <summary>
+        /// Uploads a new agent profile picture via the UploadAgentProfileImage capability -- a
+        /// two-phase flow (LLProfileImagePicker's own post_profile_image_coro/post_profile_image
+        /// in the SL C++ viewer): phase 1 POSTs which slot is being replaced to the capability
+        /// and gets back a one-time uploader URL; phase 2 POSTs the raw J2C bytes to that URL and
+        /// gets back the new asset's UUID. The caller is responsible for J2K-encoding the image
+        /// (LibreMetaverse has no rendering/snapshot pipeline of its own).
+        /// </summary>
+        /// <param name="imageType">Which profile picture slot to upload to</param>
+        /// <param name="j2cImageData">Raw J2K-encoded image bytes</param>
+        /// <param name="cancellationToken">Cancellation token for the request</param>
+        /// <returns>The new image asset UUID, or null if the capability is unavailable or the upload fails</returns>
+        public async Task<UUID?> UploadProfileImageAsync(ProfileImageType imageType, byte[] j2cImageData,
+            CancellationToken cancellationToken = default)
+        {
+            if (j2cImageData == null) { throw new ArgumentNullException(nameof(j2cImageData)); }
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var cap = Client.Network.CurrentSim?.Caps?.CapabilityURI(UPDATE_AGENT_PROFILE_IMG_CAP);
+            if (cap == null)
+            {
+                Logger.Warn($"{UPDATE_AGENT_PROFILE_IMG_CAP} capability unavailable.", Client);
+                return null;
+            }
+
+            OSDMap request = new OSDMap
+            {
+                ["profile-image-asset"] = imageType == ProfileImageType.FirstLife ? "fl_image_id" : "sl_image_id"
+            };
+
+            try
+            {
+                var (metaResponse, metaData) = await Client.HttpCapsClient.PostAsync(cap, OSDFormat.Xml, request, cancellationToken).ConfigureAwait(false);
+                if (metaData == null)
+                {
+                    Logger.Warn($"{UPDATE_AGENT_PROFILE_IMG_CAP} response contained no data.", Client);
+                    return null;
+                }
+
+                if (OSDParser.Deserialize(metaData) is not OSDMap metaMap || !metaMap.TryGetValue("uploader", out var uploaderVal))
+                {
+                    Logger.Warn($"{UPDATE_AGENT_PROFILE_IMG_CAP} response contained no uploader URL.", Client);
+                    return null;
+                }
+
+                var uploaderUri = new Uri(uploaderVal.AsString());
+                var (uploadResponse, uploadData) = await Client.HttpCapsClient.PostAsync(uploaderUri, "application/jp2", j2cImageData, cancellationToken).ConfigureAwait(false);
+                if (uploadData == null || OSDParser.Deserialize(uploadData) is not OSDMap resultMap || resultMap["state"].AsString() != "complete")
+                {
+                    Logger.Warn("Profile image upload did not complete.", Client);
+                    return null;
+                }
+
+                return resultMap["new_asset"].AsUUID();
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                Logger.Error("Failed uploading profile image", ex, Client);
+                return null;
+            }
         }
 
         /// <summary>
