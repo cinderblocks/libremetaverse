@@ -124,6 +124,13 @@ namespace LibreMetaverse
                 return result;
             }
 
+            if (!await CheckMeshUploadPermissionAsync(cancellationToken).ConfigureAwait(false))
+            {
+                result.Status = "upload_not_permitted";
+                result.Error = new InvalidOperationException("The simulator reports mesh upload is not currently permitted for this account");
+                return result;
+            }
+
             bool building = true;
             try
             {
@@ -230,6 +237,39 @@ namespace LibreMetaverse
                 result.Error = ex;
                 result.Status = ex.Message;
                 return result;
+            }
+        }
+
+        /// <summary>
+        /// Checks the <c>MeshUploadFlag</c> capability for whether the current account is
+        /// currently allowed to upload mesh. Mirrors
+        /// LLFloaterModelPreview::onPermissionsReceived's own tolerant read: an empty or "valid"
+        /// <c>mesh_upload_status</c> means permitted, anything else means blocked (e.g.
+        /// temporarily suspended, or the account's upload quota is exhausted). If the capability
+        /// itself is unavailable (or the request fails), this returns <c>true</c> -- the same
+        /// "BAP HACK" fallback the SL C++ viewer uses so a broken/absent cap never blocks uploads
+        /// that would otherwise be allowed.
+        /// </summary>
+        /// <param name="cancellationToken">Cancellation token for the request</param>
+        public async Task<bool> CheckMeshUploadPermissionAsync(CancellationToken cancellationToken = default)
+        {
+            var cap = GetCapabilityURI("MeshUploadFlag", false);
+            if (cap == null) { return true; }
+
+            try
+            {
+                var (response, data) = await Client.HttpCapsClient.GetAsync(cap, cancellationToken).ConfigureAwait(false);
+                if (data == null) { return true; }
+
+                if (OSDParser.Deserialize(data) is not OSDMap map) { return true; }
+
+                var status = map.TryGetValue("mesh_upload_status", out var statusVal) ? statusVal.AsString() : string.Empty;
+                return string.IsNullOrEmpty(status) || status == "valid";
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                Logger.Warn("Failed to call MeshUploadFlag capability: ", ex, Client);
+                return true;
             }
         }
 
