@@ -1094,8 +1094,7 @@ namespace LibreMetaverse.Voice.WebRTC
         {
             var features = sim.Features;
             if (features == null) return false;
-            var vst = features.Get("VoiceServerType");
-            return string.Equals(vst?.AsString(), "webrtc", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(features.VoiceServerType, "webrtc", StringComparison.OrdinalIgnoreCase);
         }
 
         #endregion
