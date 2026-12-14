@@ -26,6 +26,7 @@
  */
 
 using System;
+using System.Threading;
 using MessagePack;
 
 namespace LibreMetaverse
@@ -44,8 +45,19 @@ namespace LibreMetaverse
         [IgnoreMember]
         public InventoryNodeDictionary Nodes
         {
-            get => nodes ?? (nodes = new InventoryNodeDictionary(this));
+            get => nodes ?? CreateNodes();
             set => nodes = value;
+        }
+
+        /// <summary>
+        /// Creates the child dictionary on first use. Packet handlers add children from ThreadPool threads,
+        /// so two can get here at once for a new folder; only the first dictionary is kept, or the other
+        /// thread's child would be added to one that is thrown away.
+        /// </summary>
+        private InventoryNodeDictionary CreateNodes()
+        {
+            var created = new InventoryNodeDictionary(this);
+            return Interlocked.CompareExchange(ref nodes, created, null) ?? created;
         }
 
         /// <summary>
