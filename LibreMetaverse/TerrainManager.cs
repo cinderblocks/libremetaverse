@@ -119,7 +119,21 @@ namespace LibreMetaverse
                         X = x,
                         Y = y
                     };
-                    simulator.Terrain[y * 16 + x] = patch;
+
+                    // Index with this simulator's own patch stride, not a hardcoded 16 - only
+                    // correct for the default 256m region size, wrong (silently overlapping, or
+                    // out of bounds) for any larger var region.
+                    int index = y * simulator.PatchesX + x;
+                    if (index >= 0 && index < simulator.Terrain.Length)
+                    {
+                        simulator.Terrain[index] = patch;
+                    }
+                    else
+                    {
+                        Logger.Warn(String.Format(
+                            "Discarding out-of-bounds land patch ({0},{1}) for a {2}x{3}-patch region",
+                            x, y, simulator.PatchesX, simulator.PatchesY), Client);
+                    }
                 }
             }
         }

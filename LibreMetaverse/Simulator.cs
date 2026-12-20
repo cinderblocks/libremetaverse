@@ -364,6 +364,14 @@ namespace LibreMetaverse
         private readonly int _patchesX;
         private readonly int _patchesY;
 
+        /// <summary>Number of 16m terrain patches across this region's X axis. Only 16 for the
+        /// default 256m region size - use this (not a hardcoded 16) to index <see cref="Terrain"/>.</summary>
+        public int PatchesX => _patchesX;
+
+        /// <summary>Number of 16m terrain patches across this region's Y axis. Only 16 for the
+        /// default 256m region size - use this (not a hardcoded 16) to index <see cref="Terrain"/>.</summary>
+        public int PatchesY => _patchesY;
+
         /// <summary>
         /// Provides access to an internal thread-safe dictionary containing parcel
         /// information found in this simulator
