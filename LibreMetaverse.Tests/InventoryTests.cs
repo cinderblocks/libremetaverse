@@ -26,6 +26,7 @@
 
 using NUnit.Framework;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 
@@ -368,6 +369,60 @@ namespace LibreMetaverse.Tests
             Assert.That(n1!.DescendentCount, Is.EqualTo(0));
             Assert.That(n2!.DescendentCount, Is.EqualTo(0));
             Assert.That(n3!.DescendentCount, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ConcurrentAddsIntoNewFolderAreAllListed()
+        {
+            // InventoryManager handles each UpdateCreateInventoryItem or BulkUpdateInventory on a ThreadPool
+            // thread, so items copied into a folder that was just created can be stored at the same moment.
+            // Each must be listed in the folder's contents, not only be in the store.
+            const int threadCount = 4;
+            const int folderCount = 200;
+            var items = new InventoryItem[threadCount];
+            var stop = false;
+            var lost = 0;
+
+            using var start = new Barrier(threadCount + 1);
+            using var done = new Barrier(threadCount + 1);
+            var threads = new Thread[threadCount];
+            for (int t = 0; t < threadCount; t++)
+            {
+                var index = t;
+                threads[t] = new Thread(() =>
+                {
+                    while (true)
+                    {
+                        start.SignalAndWait();
+                        if (Volatile.Read(ref stop)) return;
+                        inventory.UpdateNodeFor(items[index]);
+                        done.SignalAndWait();
+                    }
+                });
+                threads[t].Start();
+            }
+
+            for (int f = 0; f < folderCount; f++)
+            {
+                var folder = new InventoryFolder(UUID.Random()) { Name = $"Folder{f}", ParentUUID = UUID.Zero };
+                inventory.UpdateNodeFor(folder);
+                for (int t = 0; t < threadCount; t++)
+                {
+                    items[t] = new InventoryItem(UUID.Random()) { Name = $"Item{t}", ParentUUID = folder.UUID };
+                }
+
+                start.SignalAndWait();
+                done.SignalAndWait();
+
+                if (inventory.GetContents(folder).Count != threadCount) lost++;
+            }
+
+            Volatile.Write(ref stop, true);
+            start.SignalAndWait();
+            foreach (var thread in threads) thread.Join();
+
+            Assert.That(lost, Is.EqualTo(0),
+                $"{lost} of {folderCount} new folders listed fewer than the {threadCount} items stored into them at once");
         }
 
         [Test]
