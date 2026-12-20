@@ -233,7 +233,12 @@ namespace LibreMetaverse.Http
                         var (response, data) = await Simulator.Client.HttpCapsClient.PostAsync(
                             Address, HttpCapsClient.LLSD_XML, payloadSnapshot, token).ConfigureAwait(false);
                         ConnectedResponseHandler(response);
-                        RequestCompletedHandler(response, data, null);
+
+                        // PostAsync doesn't throw for an error status, so pass it on as an error for the
+                        // status handling in RequestCompletedHandler, as the callback API did
+                        var statusError = response.IsSuccessStatusCode ? null
+                            : new HttpRequestException(response.StatusCode + ": " + response.ReasonPhrase);
+                        RequestCompletedHandler(response, data, statusError);
                     }
                     catch (Exception innerEx) when (!(innerEx is OperationCanceledException))
                     {

@@ -92,5 +92,48 @@ namespace LibreMetaverse.Tests
             }
             finally { queue.Dispose(); }
         }
+
+        [Test]
+        public void APollAnsweredNotFound_ClosesTheQueue()
+        {
+            var server = new Server(() => Status(HttpStatusCode.NotFound));
+            var queue = StartQueue(server);
+            try
+            {
+                // it used to poll the missing queue again at once, for as long as the simulator stayed connected
+                Assert.That(SpinWait.SpinUntil(() => !queue.Running, 2000), Is.True, "the queue stopped");
+                Thread.Sleep(300);
+                Assert.That(server.Polls.Length, Is.EqualTo(1));
+            }
+            finally { queue.Dispose(); }
+        }
+
+        [Test]
+        public void APollAnsweredWithAnErrorStatus_WaitsBeforeTheNext()
+        {
+            var server = new Server(() => Status(HttpStatusCode.ServiceUnavailable));
+            var queue = StartQueue(server);
+            try
+            {
+                // a second after the first failure; it used to poll again at once
+                Assert.That(SpinWait.SpinUntil(() => server.Polls.Length >= 2, 5000), Is.True);
+                var polls = server.Polls;
+                Assert.That(polls[1] - polls[0], Is.GreaterThanOrEqualTo(900));
+            }
+            finally { queue.Dispose(); }
+        }
+
+        [Test]
+        public void APollAnsweredBadGateway_IsFollowedAtOnce()
+        {
+            // how an idle poll ends on the grids: the queue goes on without waiting, as before
+            var server = new Server(() => Status(HttpStatusCode.BadGateway));
+            var queue = StartQueue(server);
+            try
+            {
+                Assert.That(SpinWait.SpinUntil(() => server.Polls.Length >= 3, 900), Is.True);
+            }
+            finally { queue.Dispose(); }
+        }
     }
 }
