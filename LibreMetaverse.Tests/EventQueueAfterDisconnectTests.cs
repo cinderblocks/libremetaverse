@@ -25,8 +25,10 @@
  */
 
 using System;
+using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -36,12 +38,15 @@ using NUnit.Framework;
 namespace LibreMetaverse.Tests
 {
     /// <summary>
-    /// An event queue doesn't go on polling for a region that has been disconnected.
+    /// An event queue doesn't go on polling for a region that has been disconnected: it stops once its simulator is
+    /// disconnected, and a seed answer that is read as the capabilities are disconnected doesn't start one.
     /// </summary>
     [TestFixture]
     [Category("Caps")]
     public class EventQueueAfterDisconnectTests
     {
+        private static readonly FieldInfo NetworkConnected = typeof(NetworkManager).GetField("<Connected>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
         private sealed class Server : HttpMessageHandler
         {
             private readonly Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> _answer;
@@ -49,6 +54,22 @@ namespace LibreMetaverse.Tests
 
             protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
                 => _answer(request, cancellationToken);
+        }
+
+        /// <summary>A response body that runs an action once it has been read to the end, before the reader gets the end</summary>
+        private sealed class ActionAtEnd : MemoryStream
+        {
+            private readonly Action _atEnd;
+            private int _ran;
+
+            public ActionAtEnd(byte[] data, Action atEnd) : base(data) { _atEnd = atEnd; }
+
+            public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+            {
+                int read = Read(buffer, offset, count);
+                if (read == 0 && Interlocked.Exchange(ref _ran, 1) == 0) { _atEnd(); }
+                return Task.FromResult(read);
+            }
         }
 
         [Test]
@@ -73,6 +94,48 @@ namespace LibreMetaverse.Tests
                 Assert.That(polls, Is.EqualTo(1));
             }
             finally { queue.Dispose(); }
+        }
+
+        [Test]
+        public void ASeedAnswerReadAsTheCapabilitiesAreDisconnected_StartsNoEventQueue()
+        {
+            var release = new TaskCompletionSource<bool>();
+            Caps? caps = null;
+            var eventQueuePolls = 0;
+            var server = new Server(async (request, token) =>
+            {
+                if (request.RequestUri!.AbsolutePath == "/eq")
+                {
+                    Interlocked.Increment(ref eventQueuePolls);
+                    await Task.Delay(Timeout.Infinite, token);   // a long poll, held until the queue stops
+                }
+
+                await release.Task;
+                var seed = Encoding.UTF8.GetBytes("<llsd><map><key>EventQueueGet</key><uri>http://127.0.0.1/eq</uri></map></llsd>");
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    // the capabilities are disconnected just as the last of the answer is read
+                    Content = new StreamContent(new ActionAtEnd(seed, () => caps!.Disconnect(true)))
+                };
+            });
+            var client = new GridClient { HttpCapsClient = new HttpCapsClient(server) };
+            NetworkConnected.SetValue(client.Network, true);
+            var sim = new Simulator(client, new IPEndPoint(IPAddress.Loopback, 13), 0) { connected = true };
+
+            caps = new Caps(sim, new Uri("http://127.0.0.1/seed"));
+            using var handled = new ManualResetEventSlim(false);
+            caps.CapabilitiesReceived += (_, _) => handled.Set();
+            release.SetResult(true);
+            try
+            {
+                Assert.That(handled.Wait(5000), Is.True, "the seed answer was handled");
+                Thread.Sleep(300);
+
+                // it used to start the queue, which nothing would ever stop
+                Assert.That(caps.IsEventQueueRunning, Is.False);
+                Assert.That(eventQueuePolls, Is.EqualTo(0));
+            }
+            finally { caps.Disconnect(true); }
         }
     }
 }
