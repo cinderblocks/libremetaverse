@@ -65,6 +65,7 @@ namespace LibreMetaverse
 
         private readonly CancellationTokenSource _HttpCts = new CancellationTokenSource();
         private EventQueueClient? _EventQueueClient = null;
+        private readonly object _EventQueueLock = new object();
 
         /// <summary>Capabilities URI this system was initialized with</summary>
         public Uri SeedCapsURI => _SeedCapsURI;
@@ -93,7 +94,12 @@ namespace LibreMetaverse
             Logger.Info($"Caps system for {Simulator} is {(immediate ? "aborting" : "disconnecting")}", Simulator.Client);
 
             DisposalHelper.SafeCancelAndDispose(_HttpCts, (m, e) => { if (e != null) Logger.Debug(m, e); else Logger.Debug(m); });
-            _EventQueueClient?.Dispose();
+
+            // Read under the lock after the cancellation: a seed answer has either started its queue
+            // already, and it is disposed here, or will see the cancellation and start none
+            EventQueueClient? eventQueue;
+            lock (_EventQueueLock) { eventQueue = _EventQueueClient; }
+            eventQueue?.Dispose();
         }
 
         /// <summary>
@@ -354,12 +360,24 @@ namespace LibreMetaverse
 
                     if (_Caps.TryGetValue("EventQueueGet", out var eventQueueGetCap))
                     {
-                        Logger.Trace($"Starting event queue for {Simulator}", Simulator.Client);
+                        lock (_EventQueueLock)
+                        {
+                            // The system may have been disconnected after this answer was read: a queue started
+                            // now would never be stopped
+                            if (_HttpCts.IsCancellationRequested)
+                            {
+                                Logger.Debug($"Not starting the event queue for {Simulator}: its capabilities were disconnected", Simulator.Client);
+                            }
+                            else
+                            {
+                                Logger.Trace($"Starting event queue for {Simulator}", Simulator.Client);
 
-                        _EventQueueClient = new EventQueueClient(eventQueueGetCap, Simulator);
-                        _EventQueueClient.OnConnected += EventQueueConnectedHandler;
-                        _EventQueueClient.OnEvent += EventQueueEventHandler;
-                        _EventQueueClient.Start();
+                                _EventQueueClient = new EventQueueClient(eventQueueGetCap, Simulator);
+                                _EventQueueClient.OnConnected += EventQueueConnectedHandler;
+                                _EventQueueClient.OnEvent += EventQueueEventHandler;
+                                _EventQueueClient.Start();
+                            }
+                        }
                     }
 
                     if (_Caps.TryGetValue("SimulatorFeatures", out var simFeaturesCap))

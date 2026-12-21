@@ -197,6 +197,14 @@ namespace LibreMetaverse.Http
 
                         if (token.IsCancellationRequested) break;
 
+                        // Answers are ignored once the simulator is disconnected, and RequestCompletedHandler
+                        // sets no wait then: polling on would ask again at once, for as long as the queue lived.
+                        if (!Simulator.Connected)
+                        {
+                            Logger.Debug($"Stopping the event queue at {Simulator}: the simulator is disconnected");
+                            break;
+                        }
+
                         await ack().ConfigureAwait(false);
                     }
                 }
