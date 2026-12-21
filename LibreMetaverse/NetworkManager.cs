@@ -716,28 +716,52 @@ namespace LibreMetaverse
             if (setDefault)
             {
                 Logger.Info($"Moving to another simulator; sending CompleteAgentMovement to {simulator.Name}", Client);
-                // Move in to this simulator
-                if (ReuseCircuitForMoveIn(simulator))
-                {
-                    Logger.Debug($"Circuit to {simulator.Name} is up; moving in without a new UseCircuitCode", Client);
-                }
-                else
-                {
-                    simulator.handshakeComplete = false;
-                    simulator.UseCircuitCode(true);
-                }
-                Client.Self.CompleteAgentMovement(simulator);
 
-                // We're already connected to this server, but need to set it to the default
-                SetCurrentSim(simulator, seedcaps);
-
-                // Send an initial AgentUpdate to complete our movement in to the sim
-                if (Client.Settings.Agent.SendUpdates)
+                // Marks this simulator as actively being adopted, so a concurrently in-flight
+                // ConnectAsync's own handshake-timeout cleanup (on this same Simulator, from an
+                // earlier neighbor connect) won't disconnect it out from under this move-in.
+                simulator.isBeingMovedInto = true;
+                try
                 {
-                    Client.Self.Movement.SendUpdate(true, simulator);
-                }
+                    // Move in to this simulator
+                    bool circuitReady;
+                    if (ReuseCircuitForMoveIn(simulator))
+                    {
+                        Logger.Debug($"Circuit to {simulator.Name} is up; moving in without a new UseCircuitCode", Client);
+                        circuitReady = true;
+                    }
+                    else
+                    {
+                        simulator.handshakeComplete = false;
+                        circuitReady = simulator.UseCircuitCodeAsync(true).GetAwaiter().GetResult();
+                        if (!circuitReady)
+                        {
+                            Logger.Error($"Failed to get ACK for UseCircuitCode while moving in to {simulator.Name}", Client);
+                        }
+                    }
 
-                return simulator;
+                    if (!circuitReady)
+                    {
+                        return null;
+                    }
+
+                    Client.Self.CompleteAgentMovement(simulator);
+
+                    // We're already connected to this server, but need to set it to the default
+                    SetCurrentSim(simulator, seedcaps);
+
+                    // Send an initial AgentUpdate to complete our movement in to the sim
+                    if (Client.Settings.Agent.SendUpdates)
+                    {
+                        Client.Self.Movement.SendUpdate(true, simulator);
+                    }
+
+                    return simulator;
+                }
+                finally
+                {
+                    simulator.isBeingMovedInto = false;
+                }
             }
 
             // Already connected to this simulator and wasn't asked to set it as the default,

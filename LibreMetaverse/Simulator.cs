@@ -450,6 +450,15 @@ namespace LibreMetaverse
         /// <summary>Indicates if UDP connection to the sim is fully established</summary>
         public bool HandshakeComplete => handshakeComplete;
 
+        /// <summary>
+        /// True for the duration of NetworkManager.Connect's "already connected" move-in branch
+        /// for this simulator - while a crossing, teleport or login is actively re-verifying and
+        /// adopting an existing circuit. ConnectAsync's own handshake-timeout cleanup checks this
+        /// (and whether this simulator is CurrentSim) before disconnecting, so a concurrent
+        /// move-in that just claimed this circuit is never torn out from under it.
+        /// </summary>
+        public bool IsBeingMovedInto => isBeingMovedInto;
+
         #endregion Properties
 
         #region ILogContext
@@ -480,6 +489,9 @@ namespace LibreMetaverse
         internal int pauseSerial;
         /// <summary>Indicates if UDP connection to the sim is fully established</summary>
         internal bool handshakeComplete;
+        /// <summary>Set by NetworkManager.Connect for the duration of its move-in branch.
+        /// Hooked up to the property IsBeingMovedInto</summary>
+        internal volatile bool isBeingMovedInto;
 
         private readonly NetworkManager Network;
         private readonly Queue<long> InBytes;
@@ -868,8 +880,24 @@ namespace LibreMetaverse
                 if (!signaled)
                 {
                     Logger.Warn($"Giving up waiting for RegionHandshake for {this}", Client);
-                    //Remove the simulator from the list, not useful if we haven't received the RegionHandshake
-                    Client.Network.RemoveSimulator(this);
+
+                    // A crossing, teleport or login may have adopted this exact circuit while we
+                    // were waiting (NetworkManager.Connect's "already connected" move-in branch)
+                    // and made it CurrentSim - closing it now would break that move. Leave it
+                    // connected; from that path's perspective it succeeded even though our own
+                    // wait here timed out.
+                    if (isBeingMovedInto || this == Client.Network.CurrentSim)
+                    {
+                        Logger.Info($"{this} became CurrentSim or is being moved into while waiting for RegionHandshake; leaving it connected", Client);
+                    }
+                    else
+                    {
+                        // Not useful if we haven't received the RegionHandshake and nothing else
+                        // has adopted this circuit in the meantime
+                        Client.Network.RemoveSimulator(this);
+                        Disconnect(false);
+                        return false;
+                    }
                 }
 
                 // Start periodic background tasks for ACKs, stats and pings
