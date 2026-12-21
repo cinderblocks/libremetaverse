@@ -43,6 +43,7 @@ namespace LibreMetaverse
         // bucket) can produce hundreds of these in under a second, one per request, all
         // saying the same thing — log at most once per host per this interval instead of
         // flooding the log to the point that a real, separate warning nearby gets lost in it.
+        // Suppression is per host and lane, so a lane that overflows is not hidden by another lane's warning.
         private static readonly TimeSpan LogSuppressionWindow = TimeSpan.FromSeconds(5);
         private static readonly ConcurrentDictionary<string, DateTime> _lastLoggedAt = new();
 
@@ -60,19 +61,24 @@ namespace LibreMetaverse
             if (request.RequestUri == null)
                 return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
+            bool priority = CapsRateLimiter.InPriorityScope;
+            var (lane, capName) = _rateLimiter.Describe(request.RequestUri, priority);
             using var lease = await _rateLimiter
-                .AcquireAsync(request.RequestUri, cancellationToken)
+                .AcquireAsync(request.RequestUri, priority, cancellationToken)
                 .ConfigureAwait(false);
 
+            _rateLimiter.Record(lane, capName, !lease.IsAcquired);
             if (!lease.IsAcquired)
             {
-                // Queue was full — log (rate-limited) and proceed rather than dropping the request
+                // Queue was full: log (rate-limited per host and lane) with the lane's numbers, and proceed
+                // rather than dropping the request
                 var host = request.RequestUri.Host;
+                var key = host + "|" + lane;
                 var now = DateTime.UtcNow;
-                if (!_lastLoggedAt.TryGetValue(host, out var last) || now - last >= LogSuppressionWindow)
+                if (!_lastLoggedAt.TryGetValue(key, out var last) || now - last >= LogSuppressionWindow)
                 {
-                    _lastLoggedAt[host] = now;
-                    Logger.Warn($"Caps rate limiter queue full for {host}; proceeding without throttle (further repeats suppressed for {LogSuppressionWindow.TotalSeconds:0}s)");
+                    _lastLoggedAt[key] = now;
+                    Logger.Warn($"Caps rate limiter queue full for {host}: lane {lane}, this request {capName}; {_rateLimiter.Stats(lane)}; proceeding without throttle (further repeats for this lane suppressed for {LogSuppressionWindow.TotalSeconds:0}s)");
                 }
             }
 
