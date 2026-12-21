@@ -46,10 +46,20 @@ namespace LibreMetaverse.Http
         private const int InitialEqRetryDelayMs = 1_000;
         private const int MaxEqRetryDelayMs = 30_000;
 
+        // A request the server held at least this long was a long poll, not one of a run of quick failures.
+        private const int LongPollMs = 10_000;
+
         // Milliseconds to wait before the next request; written by RequestCompletedHandler,
         // read and reset by the polling loop.  Accessed only from the single EQ task so no
         // Interlocked is needed, but volatile prevents stale reads across the await boundary.
         private volatile int _pendingRetryDelayMs;
+
+        // The last back-off step, which the next failure in a row doubles. Kept apart from
+        // _pendingRetryDelayMs, which the polling loop resets before every request.
+        private volatile int _retryDelayMs;
+
+        // Environment.TickCount when the current request was sent
+        private volatile int _requestSentAt;
 
         public delegate void ConnectedCallback();
         public delegate void EventCallback(string eventName, OSDMap body);
@@ -131,6 +141,15 @@ namespace LibreMetaverse.Http
             return next;
         }
 
+        /// <summary>
+        /// Waits before the next request, twice as long as after the last failure in a row.
+        /// </summary>
+        private void BackOff()
+        {
+            _retryDelayMs = NextRetryDelay(_retryDelayMs);
+            _pendingRetryDelayMs = _retryDelayMs;
+        }
+
         private void Create()
         {
             // Create an EventQueueGet request
@@ -159,6 +178,7 @@ namespace LibreMetaverse.Http
             var token = newCts.Token;
 
             _pendingRetryDelayMs = 0;
+            _retryDelayMs = 0;
 
             _eqTask = Task.Run(async () =>
             {
@@ -204,6 +224,7 @@ namespace LibreMetaverse.Http
                         }
                     }
 
+                    _requestSentAt = Environment.TickCount;
                     try
                     {
                         // Raw-bytes overload: passing these pre-serialized bytes with an OSDFormat instead
@@ -212,7 +233,12 @@ namespace LibreMetaverse.Http
                         var (response, data) = await Simulator.Client.HttpCapsClient.PostAsync(
                             Address, HttpCapsClient.LLSD_XML, payloadSnapshot, token).ConfigureAwait(false);
                         ConnectedResponseHandler(response);
-                        RequestCompletedHandler(response, data, null);
+
+                        // PostAsync doesn't throw for an error status, so pass it on as an error for the
+                        // status handling in RequestCompletedHandler, as the callback API did
+                        var statusError = response.IsSuccessStatusCode ? null
+                            : new HttpRequestException(response.StatusCode + ": " + response.ReasonPhrase);
+                        RequestCompletedHandler(response, data, statusError);
                     }
                     catch (Exception innerEx) when (!(innerEx is OperationCanceledException))
                     {
@@ -334,6 +360,10 @@ namespace LibreMetaverse.Http
             // Ignore anything if we're no longer connected to the sim.
             if (!Simulator.Connected) { return; }
 
+            // A request the server held for a while was a long poll, not one of a run of quick
+            // failures: whatever it ended with, the back-off starts over.
+            if (unchecked(Environment.TickCount - _requestSentAt) >= LongPollMs) { _retryDelayMs = 0; }
+
             try
             {
                 OSDArray? events = null;
@@ -363,14 +393,14 @@ namespace LibreMetaverse.Http
                             {
                                 Logger.Error($"Unable to parse response from {Simulator} event queue: " +
                                            error.Message);
-                                _pendingRetryDelayMs = NextRetryDelay(_pendingRetryDelayMs);
+                                BackOff();
                             }
                         }
                         else
                         {
                             Logger.Error($"Unable to parse response from {Simulator} event queue: " +
                                        error.Message);
-                            _pendingRetryDelayMs = NextRetryDelay(_pendingRetryDelayMs);
+                            BackOff();
                         }
 
                         return;
@@ -429,7 +459,7 @@ namespace LibreMetaverse.Http
                                 else
                                 {
                                     // Proxy timeout wrapped in a 500 — server is stressed, back off.
-                                    _pendingRetryDelayMs = NextRetryDelay(_pendingRetryDelayMs);
+                                    BackOff();
                                 }
                             }
                             else
@@ -447,7 +477,7 @@ namespace LibreMetaverse.Http
                                 else
                                 {
                                     // Ignoring spec's "stop on 500" — back off before retrying.
-                                    _pendingRetryDelayMs = NextRetryDelay(_pendingRetryDelayMs);
+                                    BackOff();
                                 }
                             }
                         }
@@ -470,7 +500,7 @@ namespace LibreMetaverse.Http
                             if (response.StatusCode != HttpStatusCode.OK)
                             {
                                 Logger.Warn($"Unrecognized caps connection problem from {Simulator}: {response.StatusCode} {response.ReasonPhrase}");
-                                _pendingRetryDelayMs = NextRetryDelay(_pendingRetryDelayMs);
+                                BackOff();
                             }
                             else if (error.InnerException != null)
                             {
@@ -500,6 +530,7 @@ namespace LibreMetaverse.Http
                     // Got a proper HTTP response — clear any pending backoff regardless of whether
                     // the body parses cleanly.  The server is reachable and answering.
                     _pendingRetryDelayMs = 0;
+                    _retryDelayMs = 0;
 
                     // Got a response. Validate that the payload is likely LLSD/XML before attempting to parse.
                     if (!IsLikelyLLSD(response, responseData))
