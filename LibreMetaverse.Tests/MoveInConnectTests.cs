@@ -24,6 +24,7 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
+using System;
 using System.Net;
 using System.Reflection;
 using System.Threading;
@@ -95,39 +96,75 @@ namespace LibreMetaverse.Tests
                 "The marker must be cleared once the move-in attempt finishes, success or failure.");
         }
 
+        private ManualResetEventSlim UseCircuitCodeAckEvent()
+        {
+            return (ManualResetEventSlim)typeof(Simulator).GetField("GotUseCircuitCodeAck", Flags)!.GetValue(_neighbor)!;
+        }
+
+        // Generous upper bound for the ack wait in the tests that answer or observe it: Connect returns as soon
+        // as the ack is signaled, so this only caps how long a starved helper thread may delay before the wait
+        // gives up. The no-ack tests keep the short 100 ms timeout from SetUp.
+        private static readonly TimeSpan AckWaitCeiling = TimeSpan.FromSeconds(30);
+
+        /// <summary>
+        /// Answers the move-in's UseCircuitCode the way a simulator's ack would, but only once Connect is
+        /// actually waiting for it. Simulator.UseCircuitCodeAsync(true) resets GotUseCircuitCodeAck before it
+        /// sends the packet and waits, and that reset comes after isBeingMovedInto is set, so neither a fixed
+        /// delay nor the marker turning true is a safe moment to signal: a signal that lands before the reset
+        /// is wiped by it. Pre-setting the event and waiting for it to become unset pins the signal to after
+        /// the reset, and Connect cannot leave the wait before the signal because nothing else sets the event.
+        /// </summary>
+        private Task AckAfterUseCircuitCodeReset(ManualResetEventSlim ackEvent)
+        {
+            ackEvent.Set();
+            return Task.Run(() =>
+            {
+                if (SpinWait.SpinUntil(() => !ackEvent.IsSet, AckWaitCeiling))
+                {
+                    ackEvent.Set();
+                }
+            });
+        }
+
         [Test]
         public void MoveIn_IsBeingMovedInto_IsTrueWhileWaitingForTheAck()
         {
-            // The ack never comes, so Connect blocks on the main thread for up to LoginTimeout
-            // waiting for it - poll the marker from a second thread while that happens.
+            _client.Settings.Timing.LoginTimeout = (int)AckWaitCeiling.TotalMilliseconds;
+
+            // Once the ack event has been reset, Connect is sending UseCircuitCode or waiting for its ack,
+            // and it stays there until the event is set again, so the marker can be read without racing.
+            var ackEvent = UseCircuitCodeAckEvent();
             bool? observedDuringWait = null;
-            var poller = Task.Run(() =>
+            ackEvent.Set();
+            var acker = Task.Run(() =>
             {
-                var deadline = System.DateTime.UtcNow.AddMilliseconds(_client.Settings.Timing.LoginTimeout - 20);
-                while (System.DateTime.UtcNow < deadline)
+                if (SpinWait.SpinUntil(() => !ackEvent.IsSet, AckWaitCeiling))
                 {
-                    if (_neighbor.IsBeingMovedInto) { observedDuringWait = true; return; }
-                    Thread.Sleep(5);
+                    observedDuringWait = _neighbor.IsBeingMovedInto;
+                    ackEvent.Set();
                 }
-                observedDuringWait = false;
             });
 
-            _client.Network.Connect(_endPoint, _neighbor.Handle, true, null);
-            poller.Wait();
+            var result = _client.Network.Connect(_endPoint, _neighbor.Handle, true, null);
+            acker.Wait();
 
             Assert.That(observedDuringWait, Is.True,
                 "IsBeingMovedInto should be observable as true while the move-in is in flight.");
+            Assert.That(result, Is.SameAs(_neighbor));
+            Assert.That(_neighbor.IsBeingMovedInto, Is.False,
+                "The marker must be cleared once the move-in attempt finishes.");
         }
 
         [Test]
         public void MoveIn_WithAck_CompletesNormallyAndClearsTheMarker()
         {
-            // Simulate the ack arriving concurrently, same as a real UseCircuitCodeAck packet would.
-            var ackEvent = (ManualResetEventSlim)typeof(Simulator)
-                .GetField("GotUseCircuitCodeAck", Flags)!.GetValue(_neighbor)!;
-            _ = Task.Run(() => { Thread.Sleep(20); ackEvent.Set(); });
+            _client.Settings.Timing.LoginTimeout = (int)AckWaitCeiling.TotalMilliseconds;
+
+            // Simulate the ack arriving from the simulator once the move-in is waiting for it.
+            var acker = AckAfterUseCircuitCodeReset(UseCircuitCodeAckEvent());
 
             var result = _client.Network.Connect(_endPoint, _neighbor.Handle, true, null);
+            acker.Wait();
 
             Assert.That(result, Is.SameAs(_neighbor));
             Assert.That(_client.Network.CurrentSim, Is.SameAs(_neighbor));
