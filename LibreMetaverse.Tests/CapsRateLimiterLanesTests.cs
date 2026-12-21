@@ -181,7 +181,10 @@ namespace LibreMetaverse.Tests
                     await Task.Yield();
                     return CapsRateLimiter.InPriorityScope;
                 });
-                using (CapsRateLimiter.PriorityScope()) { }
+                using (CapsRateLimiter.PriorityScope())
+                {
+                    Assert.That(CapsRateLimiter.InPriorityScope, Is.True);
+                }
                 Assert.That(CapsRateLimiter.InPriorityScope, Is.True, "leaving a nested scope dropped the outer one");
             }
             Assert.That(afterAwait, Is.True);
@@ -255,7 +258,7 @@ namespace LibreMetaverse.Tests
         public void LaneStats_NameTheLaneItsTopCapabilitiesAndItsOverflows_InTheLastWindow()
         {
             var clock = new DateTime(2026, 11, 30, 23, 51, 17, DateTimeKind.Utc);
-            using (var limiter = Registered(null, () => clock))
+            using (var limiter = Registered(now: () => clock))
             {
                 for (int i = 0; i < 7; i++) limiter.Record(CapsCategory.EventQueue, "EventQueueGet", i >= 4);
                 limiter.Record(CapsCategory.Default, "InterestList", false);
@@ -282,7 +285,7 @@ namespace LibreMetaverse.Tests
 
         private sealed class StubHandler : HttpMessageHandler
         {
-            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
                 => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
         }
 

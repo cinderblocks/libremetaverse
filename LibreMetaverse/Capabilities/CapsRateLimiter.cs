@@ -529,7 +529,10 @@ namespace LibreMetaverse
                     st.Available = s.CurrentAvailablePermits;
                 }
             }
-            catch (ObjectDisposedException) { }
+            catch (ObjectDisposedException)
+            {
+                // Disposed while reading: leave the queued and free counts at 0
+            }
 
             if (_counters.TryGetValue(lane, out var c))
             {
