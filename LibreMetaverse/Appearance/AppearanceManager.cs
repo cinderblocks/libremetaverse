@@ -1174,54 +1174,58 @@ namespace LibreMetaverse
         /// if you know what you're doing</param>
         public async Task ReplaceOutfitAsync(List<InventoryItem> wearableItems, bool safe)
         {
-            var wearables = wearableItems.OfType<InventoryWearable>().ToList();
-            var attachments = wearableItems.Where(item => item is InventoryAttachment || item is InventoryObject).ToList();
-
-            if (safe)
+            // An outfit change is interactive: it should not queue behind a bulk inventory or asset fetch.
+            using (CapsRateLimiter.PriorityScope())
             {
-                // If we don't already have the current agent wearables downloaded, updating to a
-                // new set of wearables that doesn't have all bodyparts can leave the avatar
-                // in an inconsistent state. If any bodypart entries are empty, we need to fetch the
-                // current wearables first
-                var needsCurrentWearables = false;
-                lock (Wearables)
+                var wearables = wearableItems.OfType<InventoryWearable>().ToList();
+                var attachments = wearableItems.Where(item => item is InventoryAttachment || item is InventoryObject).ToList();
+
+                if (safe)
                 {
-                    for (var i = 0; i < WEARABLE_COUNT; i++)
+                    // If we don't already have the current agent wearables downloaded, updating to a
+                    // new set of wearables that doesn't have all bodyparts can leave the avatar
+                    // in an inconsistent state. If any bodypart entries are empty, we need to fetch the
+                    // current wearables first
+                    var needsCurrentWearables = false;
+                    lock (Wearables)
                     {
-                        var wearableType = (WearableType)i;
-                        if (WearableTypeToAssetType(wearableType) == AssetType.Bodypart
-                            && !Wearables.ContainsKey(wearableType))
+                        for (var i = 0; i < WEARABLE_COUNT; i++)
                         {
-                            needsCurrentWearables = true;
-                            break;
+                            var wearableType = (WearableType)i;
+                            if (WearableTypeToAssetType(wearableType) == AssetType.Bodypart
+                                && !Wearables.ContainsKey(wearableType))
+                            {
+                                needsCurrentWearables = true;
+                                break;
+                            }
                         }
+                    }
+
+                    if (needsCurrentWearables && !await GatherAgentWearablesAsync().ConfigureAwait(false))
+                    {
+                        Logger.Error("Failed to fetch the current agent wearables, cannot safely replace outfit");
+                        return;
                     }
                 }
 
-                if (needsCurrentWearables && !await GatherAgentWearablesAsync().ConfigureAwait(false))
+                // Replace our local Wearables collection, send the packet(s) to update our
+                // attachments, tell sim what we are wearing now, and start the baking process
+                if (!safe)
                 {
-                    Logger.Error("Failed to fetch the current agent wearables, cannot safely replace outfit");
-                    return;
+                    SetAppearanceSerialNum++;
                 }
-            }
 
-            // Replace our local Wearables collection, send the packet(s) to update our
-            // attachments, tell sim what we are wearing now, and start the baking process
-            if (!safe)
-            {
-                SetAppearanceSerialNum++;
-            }
-
-            try
-            {
-                ReplaceOutfit(wearables);
-                AddAttachments(attachments, true, false);
-                SendAgentIsNowWearing();
-                DelayedRequestSetAppearance();
-            }
-            catch (AppearanceManagerException e)
-            {
-                Logger.Error(e.Message, Client);
+                try
+                {
+                    ReplaceOutfit(wearables);
+                    AddAttachments(attachments, true, false);
+                    SendAgentIsNowWearing();
+                    DelayedRequestSetAppearance();
+                }
+                catch (AppearanceManagerException e)
+                {
+                    Logger.Error(e.Message, Client);
+                }
             }
         }
 
@@ -1299,12 +1303,15 @@ namespace LibreMetaverse
         /// new list of items, false to add these items to the existing outfit</param>
         public async Task WearOutfitAsync(List<InventoryBase> wearables, bool replaceItems)
         {
-            var wearableItems = wearables.OfType<InventoryItem>().ToList();
+            using (CapsRateLimiter.PriorityScope())
+            {
+                var wearableItems = wearables.OfType<InventoryItem>().ToList();
 
-            if (replaceItems)
-                await ReplaceOutfitAsync(wearableItems).ConfigureAwait(false);
-            else
-                AddToOutfit(wearableItems);
+                if (replaceItems)
+                    await ReplaceOutfitAsync(wearableItems).ConfigureAwait(false);
+                else
+                    AddToOutfit(wearableItems);
+            }
         }
 
         #endregion Publics Methods

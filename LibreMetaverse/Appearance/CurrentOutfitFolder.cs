@@ -963,7 +963,16 @@ namespace LibreMetaverse.Appearance
         /// <param name="newOutfitFolderId">Folder ID containing the new outfit</param>
         /// <param name="cancellationToken"></param>
         /// <returns>True on success</returns>
-        public async Task<bool> ReplaceOutfitAsync(UUID newOutfitFolderId, CancellationToken cancellationToken = default)
+        public Task<bool> ReplaceOutfitAsync(UUID newOutfitFolderId, CancellationToken cancellationToken = default)
+        {
+            // An outfit change is interactive: it should not queue behind a bulk inventory or asset fetch.
+            using (CapsRateLimiter.PriorityScope())
+            {
+                return ReplaceOutfitCoreAsync(newOutfitFolderId, cancellationToken);
+            }
+        }
+
+        private async Task<bool> ReplaceOutfitCoreAsync(UUID newOutfitFolderId, CancellationToken cancellationToken)
         {
             const string generalErrorMessage = "Try refreshing your inventory or clearing your cache.";
 
@@ -1286,7 +1295,16 @@ namespace LibreMetaverse.Appearance
         /// <param name="requestedItemsToAdd">List of items to add</param>
         /// <param name="replace">Should existing wearable of the same type be removed</param>
         /// <param name="cancellationToken"></param>
-        public async Task AddToOutfitAsync(List<InventoryItem> requestedItemsToAdd, bool replace, CancellationToken cancellationToken = default)
+        public Task AddToOutfitAsync(List<InventoryItem> requestedItemsToAdd, bool replace, CancellationToken cancellationToken = default)
+        {
+            // An outfit change is interactive: it should not queue behind a bulk inventory or asset fetch.
+            using (CapsRateLimiter.PriorityScope())
+            {
+                return AddToOutfitCoreAsync(requestedItemsToAdd, replace, cancellationToken);
+            }
+        }
+
+        private async Task AddToOutfitCoreAsync(List<InventoryItem> requestedItemsToAdd, bool replace, CancellationToken cancellationToken)
         {
             if (COF == null)
             {
@@ -1513,7 +1531,16 @@ namespace LibreMetaverse.Appearance
         /// </remarks>
         /// <param name="requestedItemsToRemove">List of items (or item links) we want to remove all links to from our COF</param>
         /// <param name="cancellationToken"></param>
-        public async Task RemoveFromOutfitAsync(List<InventoryItem> requestedItemsToRemove, CancellationToken cancellationToken = default)
+        public Task RemoveFromOutfitAsync(List<InventoryItem> requestedItemsToRemove, CancellationToken cancellationToken = default)
+        {
+            // An outfit change is interactive: it should not queue behind a bulk inventory or asset fetch.
+            using (CapsRateLimiter.PriorityScope())
+            {
+                return RemoveFromOutfitCoreAsync(requestedItemsToRemove, cancellationToken);
+            }
+        }
+
+        private async Task RemoveFromOutfitCoreAsync(List<InventoryItem> requestedItemsToRemove, CancellationToken cancellationToken)
         {
             if (COF == null)
             {
