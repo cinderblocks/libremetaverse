@@ -1500,7 +1500,7 @@ namespace LibreMetaverse
             ParcelMediaCommandMessagePacket.CommandBlockBlock block = pmc.CommandBlock;
 
             OnParcelMediaCommand(
-                new ParcelMediaCommandEventArgs(simulator, pmc.Header.Sequence, (ParcelFlags)block.Flags, (ParcelMediaCommand)block.Command, block.Time));
+                new ParcelMediaCommandEventArgs(simulator, pmc.Header.Sequence, block.Flags, (ParcelMediaCommand)block.Command, block.Time));
         }
 
         #endregion Packet Handlers
@@ -1833,10 +1833,7 @@ namespace LibreMetaverse
         /// <summary>A bitmask of which <see cref="LibreMetaverse.ParcelMediaCommand"/> values this
         /// message sets, using each command's own enum value as the bit position (e.g. bit 6 for
         /// Time)</summary>
-        /// <remarks>Despite the property's type, this is not a <see cref="T:LibreMetaverse.ParcelFlags"/>
-        /// land-use bitmask — the packet's Flags field and this binding's type just happen to share
-        /// a name</remarks>
-        public ParcelFlags ParcelFlags { get; }
+        public uint Flags { get; }
 
         /// <summary>Get the media command that was sent</summary>
         public ParcelMediaCommand MediaCommand { get; }
@@ -1853,11 +1850,11 @@ namespace LibreMetaverse
         /// <param name="flags"></param>
         /// <param name="command">The media command that was sent</param>
         /// <param name="time"></param>
-        public ParcelMediaCommandEventArgs(Simulator simulator, uint sequence, ParcelFlags flags, ParcelMediaCommand command, float time)
+        public ParcelMediaCommandEventArgs(Simulator simulator, uint sequence, uint flags, ParcelMediaCommand command, float time)
         {
             Simulator = simulator;
             Sequence = sequence;
-            ParcelFlags = flags;
+            Flags = flags;
             MediaCommand = command;
             Time = time;
         }

@@ -82,17 +82,37 @@ namespace LibreMetaverse
         /// <summary>Whether this object's contents are empty</summary>
         InventoryEmpty = 0x00000800,
         /// <summary>Historically marked a hinge joint connection (the feature was removed early
-        /// in Second Life's history); the viewer now uses this bit for FLAGS_AFFECTS_NAVMESH</summary>
+        /// in Second Life's history); the viewer now uses this bit for whether the object affects
+        /// the pathfinding navmesh — see <see cref="AffectsNavmesh"/></summary>
         JointHinge = 0x00001000,
+        /// <summary>Whether this object affects the pathfinding navmesh (the viewer's
+        /// FLAGS_AFFECTS_NAVMESH); shares its bit with the historical, removed
+        /// <see cref="JointHinge"/></summary>
+        AffectsNavmesh = 0x00001000,
         /// <summary>Historically marked a point-to-point joint connection (the feature was removed
-        /// early in Second Life's history); the viewer now uses this bit for FLAGS_CHARACTER</summary>
+        /// early in Second Life's history); the viewer now uses this bit for whether the object is
+        /// a pathfinding character — see <see cref="Character"/></summary>
         JointP2P = 0x00002000,
+        /// <summary>Whether this object is a pathfinding character (the viewer's FLAGS_CHARACTER);
+        /// shares its bit with the historical, removed <see cref="JointP2P"/></summary>
+        Character = 0x00002000,
         /// <summary>Historically marked a line point-to-point joint connection (the feature was
-        /// removed early in Second Life's history); the viewer now uses this bit for
-        /// FLAGS_VOLUME_DETECT</summary>
+        /// removed early in Second Life's history); the viewer now uses this bit for whether the
+        /// object is volume-detect (phantom, but still raises collision events) — see
+        /// <see cref="VolumeDetect"/></summary>
         JointLP2P = 0x00004000,
-        /// <summary>Deprecated</summary>
+        /// <summary>Whether this object is volume-detect: phantom (no physical collisions) but
+        /// still raises collision-start/end events (the viewer's FLAGS_VOLUME_DETECT); shares its
+        /// bit with the historical, removed <see cref="JointLP2P"/></summary>
+        VolumeDetect = 0x00004000,
+        /// <summary>Deprecated; the feature this historically named (a jointed wheel) was removed
+        /// early in Second Life's history. The viewer now uses this bit for whether the object is
+        /// included in search — see <see cref="IncludeInSearch"/></summary>
         JointWheel = 0x00008000,
+        /// <summary>Whether this object is included in search results (the viewer's
+        /// FLAGS_INCLUDE_IN_SEARCH); shares its bit with the historical, removed
+        /// <see cref="JointWheel"/></summary>
+        IncludeInSearch = 0x00008000,
         /// <summary>Whether anyone can drop inventory items onto this object</summary>
         AllowInventoryDrop = 0x00010000,
         /// <summary>Whether this object can be transferred to a new owner</summary>
