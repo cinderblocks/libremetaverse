@@ -1606,10 +1606,11 @@ namespace LibreMetaverse
                 download.Channel = (ChannelType)info.TransferInfo.ChannelType;
                 download.Status = (StatusCode)info.TransferInfo.Status;
                 download.Target = (TargetType)info.TransferInfo.TargetType;
-                download.Size = info.TransferInfo.Size;
 
                 if (download.Status != StatusCode.OK)
                 {
+                    download.Size = info.TransferInfo.Size;
+
                     Logger.Warn("Transfer failed with status code " + download.Status, Client);
 
                     Transfers.TryRemove(download.ID, out _);
@@ -1623,7 +1624,7 @@ namespace LibreMetaverse
                 }
                 else
                 {
-                    download.AssetData = new byte[download.Size];
+                    download.AssetData = new byte[info.TransferInfo.Size];
 
                     if (download.Source == SourceType.Asset && info.TransferInfo.Params.Length == 20)
                     {
@@ -1653,6 +1654,10 @@ namespace LibreMetaverse
                         Logger.Warn("Received a TransferInfo packet with a SourceType of " + download.Source +
                             " and a Params field length of " + info.TransferInfo.Params.Length, Client);
                     }
+
+                    // Last, once everything else is in place: a nonzero Size is what tells
+                    // TransferPacketHandler, on another thread, that the header has been handled
+                    Volatile.Write(ref download.Size, info.TransferInfo.Size);
                 }
                 try { download.HeaderReceivedTcs.TrySetResult(true); } catch { }
             }
