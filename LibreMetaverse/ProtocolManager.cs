@@ -35,47 +35,51 @@ namespace LibreMetaverse
     /// </summary>
 	public enum FieldType
 	{
-        /// <summary></summary>
+        /// <summary>Unsigned 8-bit integer</summary>
 		U8,
-        /// <summary></summary>
+        /// <summary>Unsigned 16-bit integer</summary>
 		U16,
-        /// <summary></summary>
+        /// <summary>Unsigned 32-bit integer</summary>
 		U32,
-        /// <summary></summary>
+        /// <summary>Unsigned 64-bit integer</summary>
 		U64,
-        /// <summary></summary>
+        /// <summary>Signed 8-bit integer</summary>
 		S8,
-        /// <summary></summary>
+        /// <summary>Signed 16-bit integer</summary>
 		S16,
-        /// <summary></summary>
+        /// <summary>Signed 32-bit integer</summary>
 		S32,
-        /// <summary></summary>
+        /// <summary>32-bit floating point number</summary>
 		F32,
-        /// <summary></summary>
+        /// <summary>64-bit floating point number</summary>
 		F64,
-        /// <summary></summary>
+        /// <summary>A 16-byte UUID</summary>
 		UUID,
-        /// <summary></summary>
+        /// <summary>A single-byte boolean</summary>
 		BOOL,
-        /// <summary></summary>
+        /// <summary>A three-component single-precision vector</summary>
 		Vector3,
-        /// <summary></summary>
+        /// <summary>A three-component double-precision vector</summary>
 		Vector3d,
-        /// <summary></summary>
+        /// <summary>A four-component single-precision vector</summary>
 		Vector4,
-        /// <summary></summary>
+        /// <summary>A rotation, as four single-precision floats</summary>
 		Quaternion,
-        /// <summary></summary>
+        /// <summary>A 4-byte IPv4 address</summary>
 		IPADDR,
-        /// <summary></summary>
+        /// <summary>A 2-byte IP port number</summary>
 		IPPORT,
-        /// <summary></summary>
+        /// <summary>Variable-length data, prefixed by a 1- or 2-byte length (the field's declared
+        /// <see cref="MapField.Count"/>)</summary>
 		Variable,
-        /// <summary></summary>
+        /// <summary>Fixed-length raw data, whose exact byte length is the field's declared
+        /// <see cref="MapField.Count"/></summary>
 		Fixed,
-        /// <summary></summary>
+        /// <summary>A block that appears exactly once (used as a block's repeat count in the
+        /// message template, not as a field's data type)</summary>
 		Single,
-        /// <summary></summary>
+        /// <summary>A block that repeats a fixed, declared number of times (used as a block's
+        /// repeat count in the message template, not as a field's data type)</summary>
 		Multiple
 	}
 
@@ -84,13 +88,16 @@ namespace LibreMetaverse
     /// </summary>
 	public class MapField : IComparable
 	{
-        /// <summary></summary>
+        /// <summary>This field's position in the keyword table, a unique index assigned by hashing
+        /// its name (see <see cref="ProtocolManager.KeywordPositions"/>)</summary>
 		public int KeywordPosition;
-        /// <summary></summary>
+        /// <summary>The field's name</summary>
 		public string Name = string.Empty;
-        /// <summary></summary>
+        /// <summary>The field's data type</summary>
 		public FieldType Type;
-        /// <summary></summary>
+        /// <summary>For a <see cref="FieldType.Variable"/> field, the byte length of its length
+        /// prefix (1 or 2); for a <see cref="FieldType.Fixed"/> field, its exact byte length;
+        /// unused for every other type</summary>
 		public int Count;
 
         /// <summary>
@@ -121,13 +128,15 @@ namespace LibreMetaverse
     /// </summary>
 	public class MapBlock : IComparable
 	{
-        /// <summary></summary>
+        /// <summary>This block's position in the keyword table, a unique index assigned by hashing
+        /// its name (see <see cref="ProtocolManager.KeywordPositions"/>)</summary>
 		public int KeywordPosition;
-        /// <summary></summary>
+        /// <summary>The block's name</summary>
 		public string Name = string.Empty;
-        /// <summary></summary>
+        /// <summary>How many times the block repeats: 1 for a Single block, a declared count for
+        /// a Multiple block, or -1 for a Variable block</summary>
 		public int Count;
-        /// <summary></summary>
+        /// <summary>The block's fields, in declared order</summary>
 		public List<MapField> Fields = new List<MapField>();
 
         /// <summary>
@@ -157,17 +166,18 @@ namespace LibreMetaverse
     /// </summary>
 	public class MapPacket
 	{
-        /// <summary></summary>
+        /// <summary>The packet's numeric message ID</summary>
 		public ushort ID;
-        /// <summary></summary>
+        /// <summary>The packet's name</summary>
 		public string Name = string.Empty;
-        /// <summary></summary>
+        /// <summary>How the packet's ID is encoded on the wire</summary>
 		public PacketFrequency Frequency;
-        /// <summary></summary>
+        /// <summary>Whether this packet may only be sent over a trusted (simulator-to-simulator or
+        /// simulator-to-dataserver) circuit, never to or from an ordinary viewer</summary>
 		public bool Trusted;
-        /// <summary></summary>
+        /// <summary>Whether the packet's body may be zerocoded</summary>
 		public bool Encoded;
-        /// <summary></summary>
+        /// <summary>The packet's blocks, in declared order</summary>
 		public List<MapBlock> Blocks = new List<MapBlock>();
 	}
 
@@ -176,15 +186,18 @@ namespace LibreMetaverse
     /// </summary>
 	public class ProtocolManager
 	{
-        /// <summary></summary>
+        /// <summary>The byte size of each field type that has a fixed size; <see cref="FieldType.Variable"/>
+        /// and <see cref="FieldType.Fixed"/> are given negative sentinel sizes since their actual
+        /// length isn't determined by the type alone</summary>
 		public Dictionary<FieldType, int> TypeSizes;
-        /// <summary></summary>
+        /// <summary>Every packet, block, and field name seen so far, mapped to its assigned
+        /// keyword-table position</summary>
 		public Dictionary<string, int> KeywordPositions;
-        /// <summary></summary>
+        /// <summary>Every Low-frequency packet, indexed by its numeric ID</summary>
 		public MapPacket[] LowMaps;
-        /// <summary></summary>
+        /// <summary>Every Medium-frequency packet, indexed by its numeric ID</summary>
 		public MapPacket[] MediumMaps;
-        /// <summary></summary>
+        /// <summary>Every High-frequency packet, indexed by its numeric ID</summary>
 		public MapPacket[] HighMaps;
 
         private GridClient Client;

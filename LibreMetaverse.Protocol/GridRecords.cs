@@ -44,7 +44,7 @@ namespace LibreMetaverse
         public RegionFlags RegionFlags;
         /// <summary>Water Height</summary>
 		public byte WaterHeight;
-        /// <summary></summary>
+        /// <summary>Number of agents currently in the region, as reported on the world map</summary>
 		public byte Agents;
         /// <summary>UUID of the World Map image</summary>
 		public UUID MapImageID;

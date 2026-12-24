@@ -47,7 +47,7 @@ namespace LibreMetaverse
         public UUID OwnerID;
         /// <summary>Whether the land is deeded to a group or not</summary>
         public bool IsGroupOwned;
-        /// <summary></summary>
+        /// <summary>The auction ID of the parcel, or zero if it is not up for auction</summary>
         public uint AuctionID;
         /// <summary>Date land was claimed</summary>
         public DateTime ClaimDate;
@@ -66,7 +66,7 @@ namespace LibreMetaverse
         public byte[] Bitmap;
         /// <summary>Total parcel land area</summary>
         public int Area;
-        /// <summary></summary>
+        /// <summary>The parcel's ownership status: leased, pending lease, or abandoned</summary>
         public ParcelStatus Status;
         /// <summary>Maximum primitives across the entire simulator owned by the same agent or group that owns this parcel that can be used</summary>
         public int SimWideMaxPrims;
@@ -91,7 +91,7 @@ namespace LibreMetaverse
         public float ParcelPrimBonus;
         /// <summary>Autoreturn value in minutes for others' objects</summary>
         public int OtherCleanTime;
-        /// <summary></summary>
+        /// <summary>The parcel's usage flags, for example AllowFly, AllowTerraform or ForSale</summary>
         public ParcelFlags Flags;
         /// <summary>Sale price of the parcel, only useful if ForSale is set</summary>
         /// <remarks>The SalePrice will remain the same after an ownership
@@ -104,13 +104,14 @@ namespace LibreMetaverse
         public string Desc;
         /// <summary>URL For Music Stream</summary>
         public string MusicURL;
-        /// <summary></summary>
+        /// <summary>The UUID of the group this parcel is set to, or deeded to if <see cref="IsGroupOwned"/>
+        /// is true</summary>
         public UUID GroupID;
         /// <summary>Price for a temporary pass</summary>
         public int PassPrice;
         /// <summary>How long is pass valid for</summary>
         public float PassHours;
-        /// <summary></summary>
+        /// <summary>The parcel's search category, for example Residential or Shopping</summary>
         public ParcelCategory Category;
         /// <summary>Key of authorized buyer</summary>
         public UUID AuthBuyerID;
@@ -124,9 +125,10 @@ namespace LibreMetaverse
         public LandingType Landing;
         /// <summary>Traffic count</summary>
         public float Dwell;
-        /// <summary></summary>
+        /// <summary>Whether the region denies access to anonymous avatars (no payment info on file)</summary>
         public bool RegionDenyAnonymous;
-        /// <summary></summary>
+        /// <summary>Whether the region disallows pushing (llPushObject), overriding the parcel's
+        /// own push setting</summary>
         public bool RegionPushOverride;
         /// <summary>Access list of who is whitelisted on this
         /// parcel</summary>

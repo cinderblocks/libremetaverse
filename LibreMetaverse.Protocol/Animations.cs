@@ -184,7 +184,7 @@ namespace LibreMetaverse
         public static readonly UUID MEDIUM_LAND = new UUID("f4f00d6e-b9fe-9292-f4cb-0ae06ea58d57");
         /// <summary>Agent sitting on a motorcycle</summary>
         public static readonly UUID MOTORCYCLE_SIT = new UUID("08464f78-3a8e-2944-cba5-0c94aff3af29");
-        /// <summary></summary>
+        /// <summary>Agent flexing in a bodybuilder pose</summary>
         public static readonly UUID MUSCLE_BEACH = new UUID("315c3a41-a5f3-0ba4-27da-f893f769e69b");
         /// <summary>Agent moving head side to side</summary>
         public static readonly UUID NO = new UUID("5a977ed9-7f72-44e9-4c4c-6e913df8ae74");
@@ -192,7 +192,7 @@ namespace LibreMetaverse
         public static readonly UUID NO_UNHAPPY = new UUID("d83fa0e5-97ed-7eb2-e798-7bd006215cb4");
         /// <summary>Agent taunting another</summary>
         public static readonly UUID NYAH_NYAH = new UUID("f061723d-0a18-754f-66ee-29a44795a32f");
-        /// <summary></summary>
+        /// <summary>Agent throwing a one-two punch</summary>
         public static readonly UUID ONETWO_PUNCH = new UUID("eefc79be-daae-a239-8c04-890f5d23654a");
         /// <summary>Agent giving peace sign</summary>
         public static readonly UUID PEACE = new UUID("b312b10e-65ab-a0a4-8b3c-1326ea8e3ed9");
@@ -240,7 +240,7 @@ namespace LibreMetaverse
         public static readonly UUID SIT_GROUND = new UUID("1c7600d6-661f-b87b-efe2-d7421eb93c86");
         /// <summary>Agent sitting on ground</summary>
         public static readonly UUID SIT_GROUND_staticRAINED = new UUID("1a2bd58e-87ff-0df8-0b4c-53e047b0bb6e");
-        /// <summary></summary>
+        /// <summary>Agent standing up from sitting</summary>
         public static readonly UUID SIT_TO_STAND = new UUID("a8dee56f-2eae-9e7a-05a2-6fb92b97e21e");
         /// <summary>Agent sleeping on side</summary>
         public static readonly UUID SLEEP = new UUID("f2bed5f9-9d44-39af-b0cd-257b2a17fe40");
@@ -248,7 +248,7 @@ namespace LibreMetaverse
         public static readonly UUID SMOKE_IDLE = new UUID("d2f2ee58-8ad1-06c9-d8d3-3827ba31567a");
         /// <summary>Agent inhaling smoke</summary>
         public static readonly UUID SMOKE_INHALE = new UUID("6802d553-49da-0778-9f85-1599a2266526");
-        /// <summary></summary>
+        /// <summary>Agent dropping a cigarette, ending the smoking animation</summary>
         public static readonly UUID SMOKE_THROW_DOWN = new UUID("0a9fb970-8b44-9114-d3a9-bf69cfe804d6");
         /// <summary>Agent taking a picture</summary>
         public static readonly UUID SNAPSHOT = new UUID("eae8905b-271a-99e2-4c0e-31106afd100c");

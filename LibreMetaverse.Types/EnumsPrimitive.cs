@@ -59,51 +59,56 @@ namespace LibreMetaverse
         None = 0,
         /// <summary>Whether physics are enabled for this object</summary>
         Physics = 0x00000001,
-        /// <summary></summary>
+        /// <summary>Whether this object was selected when it was created</summary>
         CreateSelected = 0x00000002,
-        /// <summary></summary>
+        /// <summary>Whether this object can be modified</summary>
         ObjectModify = 0x00000004,
-        /// <summary></summary>
+        /// <summary>Whether this object can be copied</summary>
         ObjectCopy = 0x00000008,
-        /// <summary></summary>
+        /// <summary>Whether this object's ownership can be transferred to anyone</summary>
         ObjectAnyOwner = 0x00000010,
-        /// <summary></summary>
+        /// <summary>Whether you are the current owner of this object</summary>
         ObjectYouOwner = 0x00000020,
-        /// <summary></summary>
+        /// <summary>Whether this object contains one or more scripts</summary>
         Scripted = 0x00000040,
         /// <summary>Whether this object contains an active touch script</summary>
         Touch = 0x00000080,
-        /// <summary></summary>
+        /// <summary>Whether this object can be moved</summary>
         ObjectMove = 0x00000100,
         /// <summary>Whether this object can receive payments</summary>
         Money = 0x00000200,
         /// <summary>Whether this object is phantom (no collisions)</summary>
         Phantom = 0x00000400,
-        /// <summary></summary>
+        /// <summary>Whether this object's contents are empty</summary>
         InventoryEmpty = 0x00000800,
-        /// <summary></summary>
+        /// <summary>Historically marked a hinge joint connection (the feature was removed early
+        /// in Second Life's history); the viewer now uses this bit for FLAGS_AFFECTS_NAVMESH</summary>
         JointHinge = 0x00001000,
-        /// <summary></summary>
+        /// <summary>Historically marked a point-to-point joint connection (the feature was removed
+        /// early in Second Life's history); the viewer now uses this bit for FLAGS_CHARACTER</summary>
         JointP2P = 0x00002000,
-        /// <summary></summary>
+        /// <summary>Historically marked a line point-to-point joint connection (the feature was
+        /// removed early in Second Life's history); the viewer now uses this bit for
+        /// FLAGS_VOLUME_DETECT</summary>
         JointLP2P = 0x00004000,
         /// <summary>Deprecated</summary>
         JointWheel = 0x00008000,
-        /// <summary></summary>
+        /// <summary>Whether anyone can drop inventory items onto this object</summary>
         AllowInventoryDrop = 0x00010000,
-        /// <summary></summary>
+        /// <summary>Whether this object can be transferred to a new owner</summary>
         ObjectTransfer = 0x00020000,
-        /// <summary></summary>
+        /// <summary>Whether this object is owned by a group</summary>
         ObjectGroupOwned = 0x00040000,
         /// <summary>Deprecated</summary>
         ObjectYouOfficer = 0x00080000,
-        /// <summary></summary>
+        /// <summary>Whether the camera is decoupled from the avatar while interacting with this
+        /// object</summary>
         CameraDecoupled = 0x00100000,
-        /// <summary></summary>
+        /// <summary>Whether this object is the source of the agent's current animation</summary>
         AnimSource = 0x00200000,
-        /// <summary></summary>
+        /// <summary>Whether this object is the source of the agent's current camera view</summary>
         CameraSource = 0x00400000,
-        /// <summary></summary>
+        /// <summary>Whether this object casts shadows (this bit is no longer used by the viewer)</summary>
         CastShadows = 0x00800000,
         /// <summary>Server flag, will not be sent to clients. Specifies that
         /// the object is destroyed when it touches a simulator edge</summary>
@@ -117,13 +122,15 @@ namespace LibreMetaverse
         /// <summary>Server flag, will not be sent to client. Specifies that
         /// the object is hovering/flying</summary>
         Flying = 0x08000000,
-        /// <summary></summary>
+        /// <summary>Whether the object's owner can modify it</summary>
         ObjectOwnerModify = 0x10000000,
-        /// <summary></summary>
+        /// <summary>Whether this object is temporary and will be deleted shortly after being rezzed</summary>
         TemporaryOnRez = 0x20000000,
-        /// <summary></summary>
+        /// <summary>Whether this object is temporary (this bit is no longer used by the viewer;
+        /// see <see cref="TemporaryOnRez"/>)</summary>
         Temporary = 0x40000000,
-        /// <summary></summary>
+        /// <summary>Whether this object's data is zlib-compressed (this bit is no longer used by
+        /// the viewer)</summary>
         ZlibCompressed = 0x80000000
     }
 
@@ -133,19 +140,19 @@ namespace LibreMetaverse
     [Flags]
     public enum SoundFlags : byte
     {
-        /// <summary></summary>
+        /// <summary>No sound flags set</summary>
         None = 0,
-        /// <summary></summary>
+        /// <summary>Loop the sound</summary>
         Loop = 0x01,
-        /// <summary></summary>
+        /// <summary>This object is the sync master for synced sounds</summary>
         SyncMaster = 0x02,
-        /// <summary></summary>
+        /// <summary>This object is a sync slave, synced to the sync master's sound</summary>
         SyncSlave = 0x04,
-        /// <summary></summary>
+        /// <summary>A sync-slave sound is waiting for its sync master to start</summary>
         SyncPending = 0x08,
-        /// <summary></summary>
+        /// <summary>Queue this sound rather than interrupting the one currently playing</summary>
         Queue = 0x10,
-        /// <summary></summary>
+        /// <summary>Stop the currently playing sound</summary>
         Stop = 0x20
     }
 
@@ -181,21 +188,21 @@ namespace LibreMetaverse
     /// </summary>
     public enum Material : byte
     {
-        /// <summary></summary>
+        /// <summary>Stone material</summary>
         Stone = 0,
-        /// <summary></summary>
+        /// <summary>Metal material</summary>
         Metal,
-        /// <summary></summary>
+        /// <summary>Glass material</summary>
         Glass,
-        /// <summary></summary>
+        /// <summary>Wood material</summary>
         Wood,
-        /// <summary></summary>
+        /// <summary>Flesh material</summary>
         Flesh,
-        /// <summary></summary>
+        /// <summary>Plastic material</summary>
         Plastic,
-        /// <summary></summary>
+        /// <summary>Rubber material</summary>
         Rubber,
-        /// <summary></summary>
+        /// <summary>Light material</summary>
         Light
     }
 
@@ -247,11 +254,11 @@ namespace LibreMetaverse
     /// </summary>
     public enum JointType : byte
     {
-        /// <summary></summary>
+        /// <summary>Not a valid joint type</summary>
         Invalid = 0,
-        /// <summary></summary>
+        /// <summary>A hinge joint</summary>
         Hinge = 1,
-        /// <summary></summary>
+        /// <summary>A point-to-point joint</summary>
         Point = 2,
         // <summary></summary>
         //[Obsolete]
@@ -265,21 +272,21 @@ namespace LibreMetaverse
     /// </summary>
     public enum SculptType : byte
     {
-        /// <summary></summary>
+        /// <summary>Not a sculpted prim</summary>
         None = 0,
-        /// <summary></summary>
+        /// <summary>The sculpt map is wrapped as a sphere</summary>
         Sphere = 1,
-        /// <summary></summary>
+        /// <summary>The sculpt map is wrapped as a torus</summary>
         Torus = 2,
-        /// <summary></summary>
+        /// <summary>The sculpt map is wrapped as a plane</summary>
         Plane = 3,
-        /// <summary></summary>
+        /// <summary>The sculpt map is wrapped as a cylinder</summary>
         Cylinder = 4,
-        /// <summary></summary>
+        /// <summary>The prim is a mesh rather than a sculpt map</summary>
         Mesh = 5,
-        /// <summary></summary>
+        /// <summary>Invert the sculpt map's normals</summary>
         Invert = 64,
-        /// <summary></summary>
+        /// <summary>Mirror the sculpt map</summary>
         Mirror = 128
     }
 
@@ -288,23 +295,23 @@ namespace LibreMetaverse
     /// </summary>
     public enum FaceType : ushort
     {
-        /// <summary></summary>
+        /// <summary>The face capping the start of the path (for example, the bottom of a cylinder)</summary>
         PathBegin = 0x1 << 0,
-        /// <summary></summary>
+        /// <summary>The face capping the end of the path (for example, the top of a cylinder)</summary>
         PathEnd = 0x1 << 1,
-        /// <summary></summary>
+        /// <summary>The inner face revealed by a hollow cut</summary>
         InnerSide = 0x1 << 2,
-        /// <summary></summary>
+        /// <summary>The face revealed at the start of a profile cut</summary>
         ProfileBegin = 0x1 << 3,
-        /// <summary></summary>
+        /// <summary>The face revealed at the end of a profile cut</summary>
         ProfileEnd = 0x1 << 4,
-        /// <summary></summary>
+        /// <summary>The first outer side face</summary>
         OuterSide0 = 0x1 << 5,
-        /// <summary></summary>
+        /// <summary>The second outer side face</summary>
         OuterSide1 = 0x1 << 6,
-        /// <summary></summary>
+        /// <summary>The third outer side face</summary>
         OuterSide2 = 0x1 << 7,
-        /// <summary></summary>
+        /// <summary>The fourth outer side face</summary>
         OuterSide3 = 0x1 << 8
     }
 
@@ -313,19 +320,19 @@ namespace LibreMetaverse
     /// </summary>
     public enum ObjectCategory
     {
-        /// <summary></summary>
+        /// <summary>Not a valid category</summary>
         Invalid = -1,
-        /// <summary></summary>
+        /// <summary>No category</summary>
         None = 0,
-        /// <summary></summary>
+        /// <summary>Objects owned by the parcel owner</summary>
         Owner,
-        /// <summary></summary>
+        /// <summary>Objects owned by the parcel's group</summary>
         Group,
-        /// <summary></summary>
+        /// <summary>Objects owned by residents other than the parcel owner or group</summary>
         Other,
-        /// <summary></summary>
+        /// <summary>Objects currently selected</summary>
         Selected,
-        /// <summary></summary>
+        /// <summary>Temporary objects</summary>
         Temporary
     }
 

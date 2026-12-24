@@ -38,10 +38,10 @@ namespace LibreMetaverse
     /// </summary>
     public class BitPack
     {
-        /// <summary></summary>
+        /// <summary>The byte array being packed into or unpacked from</summary>
         public readonly byte[] Data;
 
-        /// <summary></summary>
+        /// <summary>The index of the byte in <see cref="Data"/> currently being packed or unpacked</summary>
         public int BytePos
         {
             get
@@ -52,7 +52,7 @@ namespace LibreMetaverse
             }
         }
 
-        /// <summary></summary>
+        /// <summary>The current bit offset (0-7) within the byte at <see cref="BytePos"/></summary>
         public int BitPos { get; private set; }
 
 

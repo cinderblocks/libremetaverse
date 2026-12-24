@@ -34,7 +34,7 @@ namespace LibreMetaverse
     /// </summary>
     public enum ObjectReturnType : uint
     {
-        /// <summary></summary>
+        /// <summary>No objects returned</summary>
         None = 0,
         /// <summary>Return objects owned by parcel owner</summary>
         Owner = 1 << 1,
@@ -272,7 +272,7 @@ namespace LibreMetaverse
     {
         /// <summary>Agents <see cref="T:LibreMetaverse.UUID"/></summary>
         public UUID AgentID;
-        /// <summary></summary>
+        /// <summary>When this entry (a temporary ban) expires; the Unix epoch if it does not expire</summary>
         public DateTime Time;
         /// <summary>Flags for specific entry in white/black lists</summary>
         public AccessList Flags;

@@ -51,48 +51,52 @@ namespace LibreMetaverse
             private const byte PROFILE_MASK = 0x0F;
             private const byte HOLE_MASK = 0xF0;
 
-            /// <summary></summary>
+            /// <summary>The packed byte holding the profile curve and hollow (hole) type</summary>
             public byte profileCurve;
-            /// <summary></summary>
+            /// <summary>The type of curve the path follows (straight line, circle, etc.)</summary>
             public PathCurve PathCurve;
-            /// <summary></summary>
+            /// <summary>Where along the path the extrusion ends (the "path cut" end)</summary>
             public float PathEnd;
-            /// <summary></summary>
+            /// <summary>Offsets the path's radius from the shape's center, used for ring, tube and
+            /// torus shapes</summary>
             public float PathRadiusOffset;
-            /// <summary></summary>
+            /// <summary>Skews the path to one side, used for ring, tube and torus shapes</summary>
             public float PathSkew;
-            /// <summary></summary>
+            /// <summary>The path's scale (hole size) along X at the shape's ends</summary>
             public float PathScaleX;
-            /// <summary></summary>
+            /// <summary>The path's scale (hole size) along Y at the shape's ends</summary>
             public float PathScaleY;
-            /// <summary></summary>
+            /// <summary>Shears (skews) the top of the path along X</summary>
             public float PathShearX;
-            /// <summary></summary>
+            /// <summary>Shears (skews) the top of the path along Y</summary>
             public float PathShearY;
-            /// <summary></summary>
+            /// <summary>Tapers the path along X, narrowing one end relative to the other</summary>
             public float PathTaperX;
-            /// <summary></summary>
+            /// <summary>Tapers the path along Y, narrowing one end relative to the other</summary>
             public float PathTaperY;
-            /// <summary></summary>
+            /// <summary>Where along the path the extrusion begins (the "path cut" start)</summary>
             public float PathBegin;
-            /// <summary></summary>
+            /// <summary>The total twist applied along the path</summary>
             public float PathTwist;
-            /// <summary></summary>
+            /// <summary>The twist at the start of the path</summary>
             public float PathTwistBegin;
-            /// <summary></summary>
+            /// <summary>The number of revolutions the path makes, used for ring, tube and torus
+            /// shapes</summary>
             public float PathRevolutions;
-            /// <summary></summary>
+            /// <summary>Where around the profile the cross-section begins (the "profile cut" start)</summary>
             public float ProfileBegin;
-            /// <summary></summary>
+            /// <summary>Where around the profile the cross-section ends (the "profile cut" end)</summary>
             public float ProfileEnd;
-            /// <summary></summary>
+            /// <summary>How hollow the cross-section is, from 0.0 (solid) up toward 1.0 (maximally
+            /// hollow)</summary>
             public float ProfileHollow;
 
-            /// <summary></summary>
+            /// <summary>The prim's material type, affecting its physics and collision sound</summary>
             public Material Material;
-            /// <summary></summary>
+            /// <summary>A packed byte whose meaning depends on <see cref="PCode"/>; for a Prim,
+            /// encodes the avatar attachment point</summary>
             public byte State;
-            /// <summary></summary>
+            /// <summary>The primitive type code (prim, avatar, grass, tree, particle system)</summary>
             public PCode PCode;
 
             #region Properties
@@ -104,7 +108,7 @@ namespace LibreMetaverse
                 set { State = (byte)Utils.SwapWords((byte)value); }
             }
 
-            /// <summary></summary>
+            /// <summary>The shape of the profile's cross-section (circle, square, triangle, etc.)</summary>
             public ProfileCurve ProfileCurve
             {
                 get { return (ProfileCurve)(profileCurve & PROFILE_MASK); }
@@ -115,7 +119,7 @@ namespace LibreMetaverse
                 }
             }
 
-            /// <summary></summary>
+            /// <summary>The shape of the hollow cut-out in the profile</summary>
             public HoleType ProfileHole
             {
                 get { return (HoleType)(profileCurve & HOLE_MASK); }
@@ -126,7 +130,8 @@ namespace LibreMetaverse
                 }
             }
 
-            /// <summary></summary>
+            /// <summary>The path's scale at its beginning, derived from <see cref="PathScaleX"/>
+            /// and <see cref="PathScaleY"/></summary>
             public Vector2 PathBeginScale
             {
                 get
@@ -140,7 +145,8 @@ namespace LibreMetaverse
                 }
             }
 
-            /// <summary></summary>
+            /// <summary>The path's scale at its end, derived from <see cref="PathScaleX"/> and
+            /// <see cref="PathScaleY"/></summary>
             public Vector2 PathEndScale
             {
                 get
@@ -227,17 +233,17 @@ namespace LibreMetaverse
         /// </summary>
         public class FlexibleData
         {
-            /// <summary></summary>
+            /// <summary>The flexible object's softness, controlling how many segments it bends in</summary>
             public int Softness;
-            /// <summary></summary>
+            /// <summary>How strongly gravity pulls on the flexible object</summary>
             public float Gravity;
-            /// <summary></summary>
+            /// <summary>How strongly air resistance dampens the flexible object's motion</summary>
             public float Drag;
-            /// <summary></summary>
+            /// <summary>How strongly wind affects the flexible object</summary>
             public float Wind;
-            /// <summary></summary>
+            /// <summary>How strongly the flexible object springs back toward its rest shape</summary>
             public float Tension;
-            /// <summary></summary>
+            /// <summary>A constant force applied to the flexible object's tip</summary>
             public Vector3 Force;
 
             /// <summary>
@@ -353,15 +359,15 @@ namespace LibreMetaverse
         /// </summary>
         public class LightData
         {
-            /// <summary></summary>
+            /// <summary>The light's color</summary>
             public Color4 Color;
-            /// <summary></summary>
+            /// <summary>The light's intensity, from 0.0 to 1.0</summary>
             public float Intensity;
-            /// <summary></summary>
+            /// <summary>The light's radius</summary>
             public float Radius;
-            /// <summary></summary>
+            /// <summary>The projector light's field-of-view cutoff angle, in radians</summary>
             public float Cutoff;
-            /// <summary></summary>
+            /// <summary>How quickly the light's intensity falls off with distance</summary>
             public float Falloff;
 
             /// <summary>
@@ -607,9 +613,9 @@ namespace LibreMetaverse
         /// </summary>
         public class LightImage
         {
-            /// <summary></summary>
+            /// <summary>The UUID of the texture the projector light projects</summary>
             public UUID LightTexture;
-            /// <summary></summary>
+            /// <summary>The projector's field-of-view, focus, and ambiance, packed as X/Y/Z</summary>
             public Vector3 Params;
 
             /// <summary>
@@ -795,51 +801,53 @@ namespace LibreMetaverse
         /// </summary>
         public class ObjectProperties
         {
-            /// <summary></summary>
+            /// <summary>The UUID of the object these properties describe</summary>
             public UUID ObjectID;
-            /// <summary></summary>
+            /// <summary>The UUID of the object's original creator</summary>
             public UUID CreatorID;
-            /// <summary></summary>
+            /// <summary>The UUID of the object's current owner</summary>
             public UUID OwnerID;
-            /// <summary></summary>
+            /// <summary>The UUID of the group this object is set to, or deeded to</summary>
             public UUID GroupID;
-            /// <summary></summary>
+            /// <summary>When the object was created</summary>
             public DateTime CreationDate;
-            /// <summary></summary>
+            /// <summary>The object's permissions (base, owner, group, everyone, next-owner masks)</summary>
             public Permissions Permissions;
-            /// <summary></summary>
+            /// <summary>The object's ownership cost; no longer meaningfully used</summary>
             public int OwnershipCost;
-            /// <summary></summary>
+            /// <summary>What kind of sale this is: not for sale, original, copy, or contents</summary>
             public SaleType SaleType;
-            /// <summary></summary>
+            /// <summary>The object's sale price, if for sale</summary>
             public int SalePrice;
-            /// <summary></summary>
+            /// <summary>The combined permissions of every item in the object's inventory</summary>
             public byte AggregatePerms;
-            /// <summary></summary>
+            /// <summary>The combined permissions of the textures used by the object's inventory
+            /// items</summary>
             public byte AggregatePermTextures;
-            /// <summary></summary>
+            /// <summary>The combined permissions of the textures used by the object's inventory
+            /// items, as seen by the owner</summary>
             public byte AggregatePermTexturesOwner;
-            /// <summary></summary>
+            /// <summary>The object's category (owner, group, other, selected, or temporary)</summary>
             public ObjectCategory Category;
-            /// <summary></summary>
+            /// <summary>A serial number that increments whenever the object's inventory changes</summary>
             public short InventorySerial;
-            /// <summary></summary>
+            /// <summary>The UUID of the inventory item this object was rezzed from</summary>
             public UUID ItemID;
-            /// <summary></summary>
+            /// <summary>The UUID of the inventory folder this object's item belongs in</summary>
             public UUID FolderID;
-            /// <summary></summary>
+            /// <summary>The UUID of the task (object) this item was copied or rezzed from</summary>
             public UUID FromTaskID;
-            /// <summary></summary>
+            /// <summary>The UUID of the object's previous owner</summary>
             public UUID LastOwnerID;
-            /// <summary></summary>
+            /// <summary>The object's name</summary>
             public string Name;
-            /// <summary></summary>
+            /// <summary>The object's description</summary>
             public string Description;
-            /// <summary></summary>
+            /// <summary>The text shown in the touch/grab tooltip, set with llSetTouchText</summary>
             public string TouchName;
-            /// <summary></summary>
+            /// <summary>The text shown in the sit tooltip, set with llSetSitText</summary>
             public string SitName;
-            /// <summary></summary>
+            /// <summary>The UUIDs of every distinct texture used by the object's faces</summary>
             public UUID[] TextureIDs;
 
             /// <summary>
@@ -948,17 +956,17 @@ namespace LibreMetaverse
 
         #region Public Members
 
-        /// <summary></summary>
+        /// <summary>The UUID of this object</summary>
         public UUID ID;
-        /// <summary></summary>
+        /// <summary>The UUID of the group this object is set to, or deeded to</summary>
         public UUID GroupID;
-        /// <summary></summary>
+        /// <summary>This object's simulator-local ID</summary>
         public uint LocalID;
-        /// <summary></summary>
+        /// <summary>The local ID of this object's parent, or 0 if it has none</summary>
         public uint ParentID;
-        /// <summary></summary>
+        /// <summary>The handle of the region this object is in</summary>
         public ulong RegionHandle;
-        /// <summary></summary>
+        /// <summary>The object's flags, for example Physics, Phantom, or Temporary</summary>
         public PrimFlags Flags;
         /// <summary>Foliage type for this primitive. Only applicable if this
         /// primitive is foliage</summary>
@@ -979,27 +987,28 @@ namespace LibreMetaverse
         public ref readonly GrassDefinition GetGrassDefinition() => ref GrassDefinitions.Get(GrassSpecies);
         /// <summary>Unknown</summary>
         public byte[] ScratchPad;
-        /// <summary></summary>
+        /// <summary>The object's position</summary>
         public Vector3 Position;
-        /// <summary></summary>
+        /// <summary>The object's scale (size)</summary>
         public Vector3 Scale;
-        /// <summary></summary>
+        /// <summary>The object's rotation</summary>
         public Quaternion Rotation = Quaternion.Identity;
-        /// <summary></summary>
+        /// <summary>The object's velocity</summary>
         public Vector3 Velocity;
-        /// <summary></summary>
+        /// <summary>The object's angular velocity</summary>
         public Vector3 AngularVelocity;
-        /// <summary></summary>
+        /// <summary>The object's acceleration</summary>
         public Vector3 Acceleration;
-        /// <summary></summary>
+        /// <summary>The collision plane, used by avatars to determine ground collision; unused
+        /// for ordinary objects</summary>
         public Vector4 CollisionPlane;
-        /// <summary></summary>
+        /// <summary>The object's flexible-path parameters, if it is flexible</summary>
         public FlexibleData Flexible;
-        /// <summary></summary>
+        /// <summary>The object's point-light parameters, if it is a light</summary>
         public LightData Light;
-        /// <summary></summary>
+        /// <summary>The object's projector light-image parameters, if it is a projector</summary>
         public LightImage LightMap;
-        /// <summary></summary>
+        /// <summary>The object's sculpt-map parameters, if it is a sculpted prim</summary>
         public SculptData? Sculpt;
         /// <summary>Extended mesh parameter flags (PARAMS_EXTENDED_MESH = 0x70). <see cref="GetExtraParamsBytes"/>
         /// writes the parameter only when this is non-zero; zero and an absent parameter mean the same thing.</summary>
@@ -1021,36 +1030,38 @@ namespace LibreMetaverse
         /// Corresponds to signaled_animation_map_t in LLObjectSignaledAnimationMap in the SL C++ viewer.
         /// </summary>
         public List<Animation>? SignaledAnimations;
-        /// <summary></summary>
+        /// <summary>What happens when this object is clicked (touch, sit, buy, pay, open, etc.)</summary>
         public ClickAction ClickAction;
-        /// <summary></summary>
+        /// <summary>The UUID of the sound attached to this object</summary>
         public UUID Sound;
         /// <summary>Identifies the owner if audio or a particle system is
         /// active</summary>
         public UUID OwnerID;
-        /// <summary></summary>
+        /// <summary>Flags controlling how the attached sound plays (loop, sync master/slave, etc.)</summary>
         public SoundFlags SoundFlags;
-        /// <summary></summary>
+        /// <summary>The volume of the attached sound</summary>
         public float SoundGain;
-        /// <summary></summary>
+        /// <summary>The radius within which the attached sound can be heard</summary>
         public float SoundRadius;
-        /// <summary></summary>
+        /// <summary>The hovering text (llSetText) displayed above this object</summary>
         public string Text;
-        /// <summary></summary>
+        /// <summary>The color of the hovering text</summary>
         public Color4 TextColor;
-        /// <summary></summary>
+        /// <summary>The URL of the media (web page) attached to this object</summary>
         public string MediaURL;
-        /// <summary></summary>
+        /// <summary>The type of physics joint this object historically used (the feature was
+        /// removed early in Second Life's history)</summary>
         public JointType Joint;
-        /// <summary></summary>
+        /// <summary>The pivot point of this object's (now-removed) physics joint</summary>
         public Vector3 JointPivot;
-        /// <summary></summary>
+        /// <summary>The axis or anchor of this object's (now-removed) physics joint</summary>
         public Vector3 JointAxisOrAnchor;
-        /// <summary></summary>
+        /// <summary>The object's name-value pairs, for example an avatar's FirstName and LastName</summary>
         public NameValue[] NameValues = Array.Empty<NameValue>();
-        /// <summary></summary>
+        /// <summary>The object's shape parameters</summary>
         public ConstructionData PrimData;
-        /// <summary></summary>
+        /// <summary>The object's extended properties (name, description, permissions, sale info),
+        /// if requested</summary>
         public ObjectProperties? Properties;
         /// <summary>Objects physics engine properties</summary>
         public PhysicsProperties? PhysicsProps;

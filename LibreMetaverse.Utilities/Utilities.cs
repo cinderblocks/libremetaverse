@@ -36,13 +36,13 @@ namespace LibreMetaverse.Utilities
     /// </summary>
     public enum WaterType
     {
-        /// <summary></summary>
+        /// <summary>The kind of water at the position could not be determined</summary>
         Unknown,
-        /// <summary></summary>
+        /// <summary>The position is on dry land, above the water line</summary>
         Dry,
-        /// <summary></summary>
+        /// <summary>The position is at the water's edge</summary>
         Waterfront,
-        /// <summary></summary>
+        /// <summary>The position is below the water's surface</summary>
         Underwater
     }
 

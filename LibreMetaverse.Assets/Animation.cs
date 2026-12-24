@@ -36,7 +36,7 @@ namespace LibreMetaverse
         /// <summary>A number to indicate start order of currently playing animations</summary>
         /// <remarks>On Linden Grids this number is unique per region, with OpenSim it is per client</remarks>
         public int AnimationSequence;
-        /// <summary></summary>
+        /// <summary>The ID of the object (prim or avatar) whose script started this animation</summary>
         public UUID AnimationSourceObjectID;
     }
 }

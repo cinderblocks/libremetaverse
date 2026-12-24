@@ -484,9 +484,10 @@ namespace LibreMetaverse
             }
         }
 
-        /// <summary></summary>
-        /// <param name="method"></param>
-        /// <param name="param"></param>
+        /// <summary>Used for setting and retrieving various estate panel settings; a single-parameter
+        /// convenience overload of <see cref="EstateOwnerMessage(string, List{string})"/></summary>
+        /// <param name="method">EstateOwnerMessage Method field</param>
+        /// <param name="param">The single parameter to include</param>
         public void EstateOwnerMessage(string method, string param)
         {
             var listParams = new List<string> { param };

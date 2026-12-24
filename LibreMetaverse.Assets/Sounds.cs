@@ -36,28 +36,28 @@ namespace LibreMetaverse
     // From http://wiki.secondlife.com/wiki/Client_sounds
     public static class Sounds
     {
-        /// <summary></summary>
+        /// <summary>bell</summary>
         public static readonly UUID BELL_TING = new UUID("ed124764-705d-d497-167a-182cd9fa2e6c");
 
-        /// <summary></summary>
+        /// <summary>click</summary>
         public static readonly UUID CLICK = new UUID("4c8c3c77-de8d-bde2-b9b8-32635e0fd4a6");
 
-        /// <summary></summary>
+        /// <summary>female pain/damage sound</summary>
         public static readonly UUID HEALTH_REDUCTION_FEMALE = new UUID("219c5d93-6c09-31c5-fb3f-c5fe7495c115");
 
-        /// <summary></summary>
+        /// <summary>male pain/damage sound</summary>
         public static readonly UUID HEALTH_REDUCTION_MALE = new UUID("e057c244-5768-1056-c37e-1537454eeb62");
 
-        /// <summary></summary>
+        /// <summary>starting an instant message</summary>
         public static readonly UUID IM_START = new UUID("c825dfbc-9827-7e02-6507-3713d18916c1");
 
-        /// <summary></summary>
+        /// <summary>incoming instant message</summary>
         public static readonly UUID INSTANT_MESSAGE_NOTIFICATION = new UUID("67cc2844-00f3-2b3c-b991-6418d01e1bb7");
 
-        /// <summary></summary>
+        /// <summary>error beep</summary>
         public static readonly UUID INVALID_OPERATION = new UUID("4174f859-0d3d-c517-c424-72923dc21f65");
 
-        /// <summary></summary>
+        /// <summary>typing</summary>
         public static readonly UUID KEYBOARD_LOOP = new UUID("5e191c7b-8996-9ced-a177-b2ac32bfea06");
 
         /// <summary>coins</summary>
@@ -66,10 +66,10 @@ namespace LibreMetaverse
         /// <summary>cash register bell</summary>
         public static readonly UUID MONEY_INCREASE_CASH_REGISTER_BELL = new UUID("104974e3-dfda-428b-99ee-b0d4e748d3a3");
 
-        /// <summary></summary>
+        /// <summary>a disallowed keystroke</summary>
         public static readonly UUID NULL_KEYSTROKE = new UUID("2ca849ba-2885-4bc3-90ef-d4987a5b983a");
 
-        /// <summary></summary>
+        /// <summary>generic object collision</summary>
         public static readonly UUID OBJECT_COLLISION = new UUID("be582e5d-b123-41a2-a150-454c39e961c8");
 
         /// <summary>rubber</summary>
@@ -102,46 +102,46 @@ namespace LibreMetaverse
         /// <summary>ding</summary>
         public static readonly UUID PIE_MENU_APPEAR_DING = new UUID("8eaed61f-92ff-6485-de83-4dcc938a478e");
 
-        /// <summary></summary>
+        /// <summary>pie menu slice highlighted</summary>
         public static readonly UUID PIE_MENU_SLICE_HIGHLIGHT = new UUID("d9f73cf8-17b4-6f7a-1565-7951226c305d");
 
-        /// <summary></summary>
+        /// <summary>pie menu slice highlighted, pitch variant 1</summary>
         public static readonly UUID PIE_MENU_SLICE_HIGHLIGHT1 = new UUID("f6ba9816-dcaf-f755-7b67-51b31b6233e5");
 
-        /// <summary></summary>
+        /// <summary>pie menu slice highlighted, pitch variant 2</summary>
         public static readonly UUID PIE_MENU_SLICE_HIGHLIGHT2 = new UUID("7aff2265-d05b-8b72-63c7-dbf96dc2f21f");
 
-        /// <summary></summary>
+        /// <summary>pie menu slice highlighted, pitch variant 3</summary>
         public static readonly UUID PIE_MENU_SLICE_HIGHLIGHT3 = new UUID("09b2184e-8601-44e2-afbb-ce37434b8ba1");
 
-        /// <summary></summary>
+        /// <summary>pie menu slice highlighted, pitch variant 4</summary>
         public static readonly UUID PIE_MENU_SLICE_HIGHLIGHT4 = new UUID("bbe4c7fc-7044-b05e-7b89-36924a67593c");
 
-        /// <summary></summary>
+        /// <summary>pie menu slice highlighted, pitch variant 5</summary>
         public static readonly UUID PIE_MENU_SLICE_HIGHLIGHT5 = new UUID("d166039b-b4f5-c2ec-4911-c85c727b016c");
 
-        /// <summary></summary>
+        /// <summary>pie menu slice highlighted, pitch variant 6</summary>
         public static readonly UUID PIE_MENU_SLICE_HIGHLIGHT6 = new UUID("242af82b-43c2-9a3b-e108-3b0c7e384981");
 
-        /// <summary></summary>
+        /// <summary>pie menu slice highlighted, pitch variant 7</summary>
         public static readonly UUID PIE_MENU_SLICE_HIGHLIGHT7 = new UUID("c1f334fb-a5be-8fe7-22b3-29631c21cf0b");
 
-        /// <summary></summary>
+        /// <summary>camera shutter</summary>
         public static readonly UUID SNAPSHOT = new UUID("3d09f582-3851-c0e0-f5ba-277ac5c73fb4");
 
-        /// <summary></summary>
+        /// <summary>teleport screen texture applied</summary>
         public static readonly UUID TELEPORT_TEXTURE_APPLY = new UUID("d7a9a565-a013-2a69-797d-5332baa1a947");
 
-        /// <summary></summary>
+        /// <summary>thunder</summary>
         public static readonly UUID THUNDER = new UUID("e95c96a5-293c-bb7a-57ad-ce2e785ad85f");
 
-        /// <summary></summary>
+        /// <summary>window closing</summary>
         public static readonly UUID WINDOW_CLOSE = new UUID("2c346eda-b60c-ab33-1119-b8941916a499");
 
-        /// <summary></summary>
+        /// <summary>window opening</summary>
         public static readonly UUID WINDOW_OPEN = new UUID("c80260ba-41fd-8a46-768a-6bf236360e3a");
 
-        /// <summary></summary>
+        /// <summary>zipper</summary>
         public static readonly UUID ZIPPER = new UUID("6cf2be26-90cb-2669-a599-f5ab7698225f");
 
 

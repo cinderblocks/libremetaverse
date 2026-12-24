@@ -34,20 +34,20 @@ namespace LibreMetaverse
     /// </summary>
     public enum TargetType : int
     {
-        /// <summary></summary>
+        /// <summary>Unknown target type</summary>
         Unknown = 0,
-        /// <summary></summary>
+        /// <summary>A plain file on disk</summary>
         File = 1,
-        /// <summary></summary>
+        /// <summary>The simulator's virtual file system, used to cache asset data</summary>
         VFile = 2
     }
 
     /// <summary>
-    /// 
+    ///
     /// </summary>
     public enum SourceType : int
     {
-        /// <summary></summary>
+        /// <summary>Unknown source type</summary>
         Unknown = 0,
         /// <summary>Asset from the asset server</summary>
         Asset = 2,
@@ -90,7 +90,7 @@ namespace LibreMetaverse
     /// </summary>
     public enum ChannelType : int
     {
-        /// <summary></summary>
+        /// <summary>Unknown channel</summary>
         Unknown = 0,
         /// <summary>Unknown</summary>
         Misc = 1,

@@ -49,7 +49,8 @@ namespace LibreMetaverse.Assets
         /// <summary>A <see cref="ManagedImage"/> object containing image data</summary>
         public ManagedImage? Image;
 
-        /// <summary></summary>
+        /// <summary>Number of components (channels) in the decoded JPEG2000 image: 3 for the color
+        /// channel, plus 1 each for the grayscale, bump and alpha channels present</summary>
         public int Components;
 
         /// <summary>Initializes a new instance of an AssetTexture object</summary>

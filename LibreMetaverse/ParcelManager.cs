@@ -1651,7 +1651,8 @@ namespace LibreMetaverse
         /// these results</summary>
         public int SequenceID { get; }
 
-        /// <summary>TODO:</summary>
+        /// <summary>Echoes the <c>snapSelection</c> flag of the request this reply answers,
+        /// useful for snapping focus to a single parcel</summary>
         public bool SnapSelection { get; }
 
         /// <summary>
@@ -1664,7 +1665,8 @@ namespace LibreMetaverse
         /// currently selecting and or sitting on in this parcel</param>
         /// <param name="sequenceID">The user assigned ID used to correlate a request with
         /// these results</param>
-        /// <param name="snapSelection">TODO:</param>
+        /// <param name="snapSelection">Echoes the <c>snapSelection</c> flag of the request this reply
+        /// answers, useful for snapping focus to a single parcel</param>
         public ParcelPropertiesEventArgs(Simulator simulator, Parcel parcel, ParcelResult result, int selectedPrims,
             int sequenceID, bool snapSelection)
         {
@@ -1690,7 +1692,9 @@ namespace LibreMetaverse
         /// <summary>Get the simulator specific ID of the parcel</summary>
         public int LocalID { get; }
 
-        /// <summary>TODO</summary>
+        /// <summary>Which list this reply holds, as a <see cref="T:LibreMetaverse.AccessList"/> bitfield:
+        /// <see cref="F:LibreMetaverse.AccessList.Access"/> for the allow list,
+        /// <see cref="F:LibreMetaverse.AccessList.Ban"/> for the ban list</summary>
         public uint Flags { get; }
 
         /// <summary>Get the list containing the white/blacklisted agents for the parcel</summary>
@@ -1703,7 +1707,9 @@ namespace LibreMetaverse
         /// <param name="sequenceID">The user assigned ID used to correlate a request with
         /// these results</param>
         /// <param name="localID">The simulator specific ID of the parcel</param>
-        /// <param name="flags">TODO:</param>
+        /// <param name="flags">Which list this reply holds, as a <see cref="T:LibreMetaverse.AccessList"/> bitfield:
+        /// <see cref="F:LibreMetaverse.AccessList.Access"/> for the allow list,
+        /// <see cref="F:LibreMetaverse.AccessList.Ban"/> for the ban list</param>
         /// <param name="accessEntries">The list containing the white/blacklisted agents for the parcel</param>
         public ParcelAccessListReplyEventArgs(Simulator simulator, int sequenceID, int localID, uint flags, 
             List<ParcelAccessEntry> accessEntries)
@@ -1821,16 +1827,22 @@ namespace LibreMetaverse
         /// <summary>Get the simulator the parcel media command was issued in</summary>
         public Simulator Simulator { get; }
 
-        /// <summary></summary>
+        /// <summary>The sequence number of the packet that carried this command</summary>
         public uint Sequence { get; }
 
-        /// <summary></summary>
+        /// <summary>A bitmask of which <see cref="LibreMetaverse.ParcelMediaCommand"/> values this
+        /// message sets, using each command's own enum value as the bit position (e.g. bit 6 for
+        /// Time)</summary>
+        /// <remarks>Despite the property's type, this is not a <see cref="T:LibreMetaverse.ParcelFlags"/>
+        /// land-use bitmask — the packet's Flags field and this binding's type just happen to share
+        /// a name</remarks>
         public ParcelFlags ParcelFlags { get; }
 
         /// <summary>Get the media command that was sent</summary>
         public ParcelMediaCommand MediaCommand { get; }
 
-        /// <summary></summary>
+        /// <summary>The time index specified by the command, meaningful when <see cref="MediaCommand"/>
+        /// is <see cref="F:LibreMetaverse.ParcelMediaCommand.Time"/></summary>
         public float Time { get; }
 
         /// <summary>

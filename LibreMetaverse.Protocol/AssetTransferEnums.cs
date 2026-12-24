@@ -42,9 +42,10 @@ namespace LibreMetaverse
         OK = 0,
         /// <summary>Transfer completed</summary>
         Done = 1,
-        /// <summary></summary>
+        /// <summary>No data is available yet, but the transfer is not finished — used for streaming
+        /// or asynchronous sources stalled waiting on data; the receiver should keep waiting</summary>
         Skip = 2,
-        /// <summary></summary>
+        /// <summary>The transfer was aborted before completion</summary>
         Abort = 3,
         /// <summary>Unknown error occurred</summary>
         Error = -1,

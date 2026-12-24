@@ -48,17 +48,18 @@ namespace LibreMetaverse
     [Flags]
     public enum PermissionWho : byte
     {
-        /// <summary></summary>
+        /// <summary>The base permission mask: the ceiling every other mask is clamped to, set by the creator
+        /// and never increased afterward</summary>
         Base = 0x01,
-        /// <summary></summary>
+        /// <summary>The current owner's permission mask</summary>
         Owner = 0x02,
-        /// <summary></summary>
+        /// <summary>The permission mask granted to the group the object is shared or deeded to</summary>
         Group = 0x04,
-        /// <summary></summary>
+        /// <summary>The permission mask granted to every other resident</summary>
         Everyone = 0x08,
-        /// <summary></summary>
+        /// <summary>The permission mask the next owner will receive after a transfer or sale</summary>
         NextOwner = 0x10,
-        /// <summary></summary>
+        /// <summary>Every permission mask combined: Base, Owner, Group, Everyone and NextOwner</summary>
         All = 0x1F
     }
 

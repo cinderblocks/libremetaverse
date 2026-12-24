@@ -31,11 +31,11 @@ namespace LibreMetaverse
 {
     public enum PacketFrequency : byte
     {
-        /// <summary></summary>
+        /// <summary>4-byte message ID, prefixed by two 0xFF bytes</summary>
         Low,
-        /// <summary></summary>
+        /// <summary>2-byte message ID, prefixed by one 0xFF byte</summary>
         Medium,
-        /// <summary></summary>
+        /// <summary>1-byte message ID, no prefix</summary>
         High
     }
 }

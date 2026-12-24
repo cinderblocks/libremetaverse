@@ -71,7 +71,7 @@ namespace LibreMetaverse
             AGENT_CONTROL_FAST_UP = 0x1 << CONTROL_FAST_UP_INDEX,
             /// <summary>Fly</summary>
             AGENT_CONTROL_FLY = 0x1 << CONTROL_FLY_INDEX,
-            /// <summary></summary>
+            /// <summary>Stop all movement</summary>
             AGENT_CONTROL_STOP = 0x1 << CONTROL_STOP_INDEX,
             /// <summary>Finish our current animation</summary>
             AGENT_CONTROL_FINISH_ANIM = 0x1 << CONTROL_FINISH_ANIM_INDEX,
@@ -93,20 +93,20 @@ namespace LibreMetaverse
             AGENT_CONTROL_NUDGE_UP_POS = 0x1 << CONTROL_NUDGE_UP_POS_INDEX,
             /// <summary>Legacy, used if a key was pressed for less than a certain amount of time</summary>
             AGENT_CONTROL_NUDGE_UP_NEG = 0x1 << CONTROL_NUDGE_UP_NEG_INDEX,
-            /// <summary></summary>
+            /// <summary>Turn left</summary>
             AGENT_CONTROL_TURN_LEFT = 0x1 << CONTROL_TURN_LEFT_INDEX,
-            /// <summary></summary>
+            /// <summary>Turn right</summary>
             AGENT_CONTROL_TURN_RIGHT = 0x1 << CONTROL_TURN_RIGHT_INDEX,
             /// <summary>Set when the avatar is idled or set to away. Note that the away animation is 
             /// activated separately from setting this flag</summary>
             AGENT_CONTROL_AWAY = 0x1 << CONTROL_AWAY_INDEX,
-            /// <summary></summary>
+            /// <summary>Left mouse button pressed</summary>
             AGENT_CONTROL_LBUTTON_DOWN = 0x1 << CONTROL_LBUTTON_DOWN_INDEX,
-            /// <summary></summary>
+            /// <summary>Left mouse button released</summary>
             AGENT_CONTROL_LBUTTON_UP = 0x1 << CONTROL_LBUTTON_UP_INDEX,
-            /// <summary></summary>
+            /// <summary>Left mouse button pressed while in mouselook</summary>
             AGENT_CONTROL_ML_LBUTTON_DOWN = 0x1 << CONTROL_ML_LBUTTON_DOWN_INDEX,
-            /// <summary></summary>
+            /// <summary>Left mouse button released while in mouselook</summary>
             AGENT_CONTROL_ML_LBUTTON_UP = 0x1 << CONTROL_ML_LBUTTON_UP_INDEX
         }
 
@@ -419,25 +419,29 @@ namespace LibreMetaverse
             /// <summary>Action state of the avatar, which can currently be
             /// typing and editing</summary>
             public AgentState State = AgentState.None;
-            /// <summary></summary>
+            /// <summary>The avatar's current body rotation, sent in each AgentUpdate</summary>
             public Quaternion BodyRotation = Quaternion.Identity;
-            /// <summary></summary>
+            /// <summary>The avatar's current head rotation, sent in each AgentUpdate</summary>
             public Quaternion HeadRotation = Quaternion.Identity;
 
             #region Change tracking
-            /// <summary></summary>
+            /// <summary>The <see cref="BodyRotation"/> last sent, for detecting an unchanged
+            /// (duplicate) update</summary>
             private Quaternion LastBodyRotation;
-            /// <summary></summary>
+            /// <summary>The <see cref="HeadRotation"/> last sent, for detecting an unchanged
+            /// (duplicate) update</summary>
             private Quaternion LastHeadRotation;
-            /// <summary></summary>
+            /// <summary>The camera position last sent, for detecting an unchanged (duplicate) update</summary>
             private Vector3 LastCameraCenter;
-            /// <summary></summary>
+            /// <summary>The camera's left axis last sent, for detecting an unchanged (duplicate) update</summary>
             private Vector3 LastCameraXAxis;
-            /// <summary></summary>
+            /// <summary>The camera's forward (at) axis last sent, for detecting an unchanged
+            /// (duplicate) update</summary>
             private Vector3 LastCameraYAxis;
-            /// <summary></summary>
+            /// <summary>The camera's up axis last sent, for detecting an unchanged (duplicate) update</summary>
             private Vector3 LastCameraZAxis;
-            /// <summary></summary>
+            /// <summary>The draw distance (<see cref="AgentCamera.Far"/>) last sent, for detecting
+            /// an unchanged (duplicate) update</summary>
             private float LastFar;
             #endregion Change tracking
 

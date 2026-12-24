@@ -48,7 +48,8 @@ namespace LibreMetaverse
     /// </summary>
     public enum DeRezDestination : byte
     {
-        /// <summary></summary>
+        /// <summary>Derez into agent inventory, removing the object from the world (as opposed to
+        /// <see cref="AgentInventoryCopy"/>, which tries to leave a copy in-world)</summary>
         AgentInventorySave = 0,
         /// <summary>Copy from in-world to agent inventory</summary>
         AgentInventoryCopy = 1,

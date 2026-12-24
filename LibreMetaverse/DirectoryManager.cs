@@ -50,48 +50,48 @@ namespace LibreMetaverse
             Shopping,
             /// <summary>Classified is </summary>
             LandRental,
-            /// <summary></summary>
+            /// <summary>Classified is property rental related</summary>
             PropertyRental,
-            /// <summary></summary>
+            /// <summary>Classified is a special attraction</summary>
             SpecialAttraction,
-            /// <summary></summary>
+            /// <summary>Classified is about new products</summary>
             NewProducts,
-            /// <summary></summary>
+            /// <summary>Classified is employment related</summary>
             Employment,
-            /// <summary></summary>
+            /// <summary>Classified is a wanted ad</summary>
             Wanted,
-            /// <summary></summary>
+            /// <summary>Classified is service related</summary>
             Service,
-            /// <summary></summary>
+            /// <summary>Classified is personal</summary>
             Personal
         }
 
         /// <summary>Event Categories</summary>
         public enum EventCategories
         {
-            /// <summary></summary>
+            /// <summary>All event categories</summary>
             All = 0,
-            /// <summary></summary>
+            /// <summary>Discussion event</summary>
             Discussion = 18,
-            /// <summary></summary>
+            /// <summary>Sports event</summary>
             Sports = 19,
-            /// <summary></summary>
+            /// <summary>Live music event</summary>
             LiveMusic = 20,
-            /// <summary></summary>
+            /// <summary>Commercial event</summary>
             Commercial = 22,
-            /// <summary></summary>
+            /// <summary>Nightlife event</summary>
             Nightlife = 23,
-            /// <summary></summary>
+            /// <summary>Games event</summary>
             Games = 24,
-            /// <summary></summary>
+            /// <summary>Pageant event</summary>
             Pageants = 25,
-            /// <summary></summary>
+            /// <summary>Education event</summary>
             Education = 26,
-            /// <summary></summary>
+            /// <summary>Arts and culture event</summary>
             Arts = 27,
-            /// <summary></summary>
+            /// <summary>Charity event</summary>
             Charity = 28,
-            /// <summary></summary>
+            /// <summary>Miscellaneous event</summary>
             Miscellaneous = 29
         }
 
@@ -105,12 +105,12 @@ namespace LibreMetaverse
         {
             /// <summary>Query the People database</summary>
             People = 1 << 0,
-            /// <summary></summary>
+            /// <summary>Limit the People query to agents who are currently online</summary>
             Online = 1 << 1,
             // <summary></summary>
             //[Obsolete]
             //Places = 1 << 2,
-            /// <summary></summary>
+            /// <summary>Query the Events database</summary>
             Events = 1 << 3,
             /// <summary>Query the Groups database</summary>
             Groups = 1 << 4,
@@ -118,7 +118,7 @@ namespace LibreMetaverse
             DateEvents = 1 << 5,
             /// <summary>Query the land holdings database for land owned by the currently connected agent</summary>
             AgentOwned = 1 << 6,
-            /// <summary></summary>
+            /// <summary>Query the land holdings database for land which is for sale</summary>
             ForSale = 1 << 7,
             /// <summary>Query the land holdings database for land which is owned by a Group</summary>
             GroupOwned = 1 << 8,
@@ -128,13 +128,13 @@ namespace LibreMetaverse
             /// <summary>Specifies the query should pre sort the results based upon traffic
             /// when searching the Places database</summary>
             DwellSort = 1 << 10,
-            /// <summary></summary>
+            /// <summary>Limit results to PG-rated regions</summary>
             PgSimsOnly = 1 << 11,
-            /// <summary></summary>
+            /// <summary>Limit results to listings that have a picture</summary>
             PicturesOnly = 1 << 12,
-            /// <summary></summary>
+            /// <summary>Limit the Events query to PG-rated events</summary>
             PgEventsOnly = 1 << 13,
-            /// <summary></summary>
+            /// <summary>Limit results to Mature-rated regions</summary>
             MatureSimsOnly = 1 << 14,
             /// <summary>Specifies the query should pre sort the results in an ascending order when searching the land sales database. 
             /// This flag is only used when searching the land sales database</summary>
@@ -157,9 +157,14 @@ namespace LibreMetaverse
             /// <summary>When set, only parcels greater than the specified Size will be included when searching the land sales database.
             /// This flag is only used when searching the land sales database</summary>
             LimitByArea = 1 << 21,
-            /// <summary></summary>
+            /// <summary>Legacy maturity filter (indra's DFQ_FILTER_MATURE); do not combine with
+            /// <see cref="IncludePG"/>, <see cref="IncludeMature"/> or <see cref="IncludeAdult"/>,
+            /// which newer viewers use instead</summary>
             FilterMature = 1 << 22,
-            /// <summary></summary>
+            /// <summary>Legacy flag to limit the land sales query to PG-rated parcels (indra's
+            /// DFQ_PG_PARCELS_ONLY); do not combine with <see cref="IncludePG"/>,
+            /// <see cref="IncludeMature"/> or <see cref="IncludeAdult"/>, which newer viewers use
+            /// instead</summary>
             PGOnly = 1 << 23,
             /// <summary>Include PG land in results. This flag is used when searching both the Groups, Events and Land sales databases</summary>
             IncludePG = 1 << 24,
@@ -167,7 +172,7 @@ namespace LibreMetaverse
             IncludeMature = 1 << 25,
             /// <summary>Include Adult land in results. This flag is used when searching both the Groups, Events and Land sales databases</summary>
             IncludeAdult = 1 << 26,
-            /// <summary></summary>
+            /// <summary>Limit results to Adult-rated regions</summary>
             AdultOnly = 1 << 27
         }
 
@@ -211,16 +216,17 @@ namespace LibreMetaverse
         [Flags]
         public enum ClassifiedFlags : byte
         {
-            /// <summary></summary>
+            /// <summary>No flags set</summary>
             None = 1 << 0,
-            /// <summary></summary>
+            /// <summary>The classified is Mature-rated</summary>
             Mature = 1 << 1,
-            /// <summary></summary>
+            /// <summary>The classified is enabled (deprecated; viewers have not let users disable
+            /// a classified since 2006)</summary>
             Enabled = 1 << 2,
             // HasPrice = 1 << 3, // Deprecated
-            /// <summary></summary>
+            /// <summary>Update the classified's listing date when submitted</summary>
             UpdateTime = 1 << 4,
-            /// <summary></summary>
+            /// <summary>Automatically renew and re-list the classified when it expires</summary>
             AutoRenew = 1 << 5
         }
 

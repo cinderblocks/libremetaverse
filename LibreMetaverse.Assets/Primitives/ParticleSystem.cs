@@ -600,7 +600,7 @@ namespace LibreMetaverse
 
         #region Public Members
 
-        /// <summary></summary>
+        /// <summary>The prim's particle system, describing any particles it emits</summary>
         public ParticleSystem ParticleSys;
 
         #endregion Public Members

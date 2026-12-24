@@ -263,11 +263,11 @@ namespace LibreMetaverse
         Object = 6,
         /// <summary>Notecard</summary>
         Notecard = 7,
-        /// <summary></summary>
+        /// <summary>An inventory folder (category); the same value as <see cref="Folder"/></summary>
         Category = 8,
         /// <summary>Folder</summary>
         Folder = 8,
-        /// <summary></summary>
+        /// <summary>The root folder of an avatar's inventory</summary>
         RootCategory = 9,
         /// <summary>an LSL Script</summary>
         LSL = 10,
@@ -281,21 +281,22 @@ namespace LibreMetaverse
         /// <summary></summary>
         //[Obsolete] Trash = 14,
          */
-        /// <summary></summary>
+        /// <summary>A photo taken in-world and saved to inventory</summary>
         Snapshot = 15,
         /*
         /// <summary></summary>
         //[Obsolete] LostAndFound = 16,
          */
-        /// <summary></summary>
+        /// <summary>An object worn as an attachment</summary>
         Attachment = 17,
-        /// <summary></summary>
+        /// <summary>A wearable item (clothing or body part); superseded the separate obsolete
+        /// Clothing and Bodypart types</summary>
         Wearable = 18,
-        /// <summary></summary>
+        /// <summary>An animation</summary>
         Animation = 19,
-        /// <summary></summary>
+        /// <summary>A gesture</summary>
         Gesture = 20,
-        /// <summary></summary>
+        /// <summary>A mesh</summary>
         Mesh = 22,
         /// <summary>Widget</summary>
         Widget = 23,

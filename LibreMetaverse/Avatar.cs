@@ -109,13 +109,15 @@ namespace LibreMetaverse
             public string FirstLifeText;
             /// <summary>First Life image ID</summary>
             public UUID FirstLifeImage;
-            /// <summary></summary>
+            /// <summary>The UUID of the avatar's partner, or <see cref="UUID.Zero"/> if unpartnered</summary>
             public UUID Partner;
-            /// <summary></summary>
+            /// <summary>Second Life about text</summary>
             public string AboutText;
-            /// <summary></summary>
+            /// <summary>The date the avatar's account was created, as shown on its profile</summary>
             public string BornOn;
-            /// <summary></summary>
+            /// <summary>The avatar's account type, as a label ("Resident", "Trial", "Charter" or
+            /// "Employee") decoded from a single-byte code, or raw text if the field held more
+            /// than one byte</summary>
             public string CharterMember;
             /// <summary>Profile image ID</summary>
             public UUID ProfileImage;
@@ -162,7 +164,7 @@ namespace LibreMetaverse
                         Flags &= ~ProfileFlags.MaturePublish;
                 }
             }
-            /// <summary></summary>
+            /// <summary>Whether the avatar has provided payment info</summary>
             public bool Identified
             {
                 get { return ((Flags & ProfileFlags.Identified) != 0); }
@@ -174,7 +176,7 @@ namespace LibreMetaverse
                         Flags &= ~ProfileFlags.Identified;
                 }
             }
-            /// <summary></summary>
+            /// <summary>Whether the avatar has actively used payment info</summary>
             public bool Transacted
             {
                 get { return ((Flags & ProfileFlags.Transacted) != 0); }
@@ -236,11 +238,11 @@ namespace LibreMetaverse
             public string LanguagesText;
             /// <summary>Bitmask of skills (values defined by the SL viewer)</summary>
             public uint SkillsMask;
-            /// <summary></summary>
+            /// <summary>Free-text elaborating on the skills selected in <see cref="SkillsMask"/></summary>
             public string SkillsText;
             /// <summary>Bitmask of "want to" interests (values defined by the SL viewer)</summary>
             public uint WantToMask;
-            /// <summary></summary>
+            /// <summary>Free-text elaborating on the interests selected in <see cref="WantToMask"/></summary>
             public string WantToText;
 
             public OSD GetOSD()

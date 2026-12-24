@@ -40,41 +40,41 @@ namespace LibreMetaverse
     /// </summary>
     public enum Bumpiness : byte
     {
-        /// <summary></summary>
+        /// <summary>No bump mapping</summary>
         None = 0,
-        /// <summary></summary>
+        /// <summary>Brightness bump map</summary>
         Brightness = 1,
-        /// <summary></summary>
+        /// <summary>Darkness bump map</summary>
         Darkness = 2,
-        /// <summary></summary>
+        /// <summary>Woodgrain bump map</summary>
         Woodgrain = 3,
-        /// <summary></summary>
+        /// <summary>Bark bump map</summary>
         Bark = 4,
-        /// <summary></summary>
+        /// <summary>Bricks bump map</summary>
         Bricks = 5,
-        /// <summary></summary>
+        /// <summary>Checker bump map</summary>
         Checker = 6,
-        /// <summary></summary>
+        /// <summary>Concrete bump map</summary>
         Concrete = 7,
-        /// <summary></summary>
+        /// <summary>Crustytile bump map</summary>
         Crustytile = 8,
-        /// <summary></summary>
+        /// <summary>Cutstone bump map</summary>
         Cutstone = 9,
-        /// <summary></summary>
+        /// <summary>Discs bump map</summary>
         Discs = 10,
-        /// <summary></summary>
+        /// <summary>Gravel bump map</summary>
         Gravel = 11,
-        /// <summary></summary>
+        /// <summary>Petridish bump map</summary>
         Petridish = 12,
-        /// <summary></summary>
+        /// <summary>Siding bump map</summary>
         Siding = 13,
-        /// <summary></summary>
+        /// <summary>Stonetile bump map</summary>
         Stonetile = 14,
-        /// <summary></summary>
+        /// <summary>Stucco bump map</summary>
         Stucco = 15,
-        /// <summary></summary>
+        /// <summary>Suction bump map</summary>
         Suction = 16,
-        /// <summary></summary>
+        /// <summary>Weave bump map</summary>
         Weave = 17
     }
 
@@ -83,13 +83,13 @@ namespace LibreMetaverse
     /// </summary>
     public enum Shininess : byte
     {
-        /// <summary></summary>
+        /// <summary>No shininess</summary>
         None = 0,
-        /// <summary></summary>
+        /// <summary>Low shininess</summary>
         Low = 0x40,
-        /// <summary></summary>
+        /// <summary>Medium shininess</summary>
         Medium = 0x80,
-        /// <summary></summary>
+        /// <summary>High shininess</summary>
         High = 0xC0
     }
 
@@ -98,13 +98,13 @@ namespace LibreMetaverse
     /// </summary>
     public enum MappingType : byte
     {
-        /// <summary></summary>
+        /// <summary>Default (flat) texture mapping</summary>
         Default = 0,
-        /// <summary></summary>
+        /// <summary>Planar texture mapping</summary>
         Planar = 2,
-        /// <summary></summary>
+        /// <summary>Spherical texture mapping</summary>
         Spherical = 4,
-        /// <summary></summary>
+        /// <summary>Cylindrical texture mapping</summary>
         Cylindrical = 6
     }
 
@@ -115,33 +115,33 @@ namespace LibreMetaverse
     [Flags]
     public enum TextureAttributes : uint
     {
-        /// <summary></summary>
+        /// <summary>No properties are explicitly set; all are inherited from the default face</summary>
         None = 0,
-        /// <summary></summary>
+        /// <summary>The face's texture ID is explicitly set</summary>
         TextureID = 1 << 0,
-        /// <summary></summary>
+        /// <summary>The face's color (RGBA) is explicitly set</summary>
         RGBA = 1 << 1,
-        /// <summary></summary>
+        /// <summary>The face's horizontal (U) repeat is explicitly set</summary>
         RepeatU = 1 << 2,
-        /// <summary></summary>
+        /// <summary>The face's vertical (V) repeat is explicitly set</summary>
         RepeatV = 1 << 3,
-        /// <summary></summary>
+        /// <summary>The face's horizontal (U) offset is explicitly set</summary>
         OffsetU = 1 << 4,
-        /// <summary></summary>
+        /// <summary>The face's vertical (V) offset is explicitly set</summary>
         OffsetV = 1 << 5,
-        /// <summary></summary>
+        /// <summary>The face's texture rotation is explicitly set</summary>
         Rotation = 1 << 6,
-        /// <summary></summary>
+        /// <summary>The face's bump, shininess, and mapping type are explicitly set</summary>
         Material = 1 << 7,
-        /// <summary></summary>
+        /// <summary>The face's media flags are explicitly set</summary>
         Media = 1 << 8,
-        /// <summary></summary>
+        /// <summary>The face's glow is explicitly set</summary>
         Glow = 1 << 9,
-        /// <summary></summary>
+        /// <summary>The face's material ID is explicitly set</summary>
         MaterialID = 1 << 10,
         /// <summary>PBR / GLTF render material ID</summary>
         RenderMaterialID = 1 << 11,
-        /// <summary></summary>
+        /// <summary>Every property is explicitly set</summary>
         All = 0xFFFFFFFF
     }
 
@@ -219,7 +219,7 @@ namespace LibreMetaverse
 
             public bool Valid => DefaultTexture != null;
 
-            /// <summary></summary>
+            /// <summary>The packed byte holding this face's Bump, Shiny, and Fullbright values</summary>
             internal byte material
             {
                 get => (hasAttribute & TextureAttributes.Material) != 0 ? materialb : DefaultTexture!.material;
@@ -230,7 +230,7 @@ namespace LibreMetaverse
                 }
             }
             
-            /// <summary></summary>
+            /// <summary>The packed byte holding this face's MediaFlags and TexMapType values</summary>
             internal byte media
             {
                 get => (hasAttribute & TextureAttributes.Media) != 0 ? mediab : DefaultTexture!.media;
@@ -241,7 +241,7 @@ namespace LibreMetaverse
                 }
             }
             
-            /// <summary></summary>
+            /// <summary>The face's color and alpha</summary>
             public Color4 RGBA
             {
                 get => (hasAttribute & TextureAttributes.RGBA) != 0 ? rgba : DefaultTexture!.rgba;
@@ -252,7 +252,7 @@ namespace LibreMetaverse
                 }
             }
 
-            /// <summary></summary>
+            /// <summary>The number of times the texture repeats across the face, horizontally</summary>
             public float RepeatU
             {
                 get => (hasAttribute & TextureAttributes.RepeatU) != 0 ? repeatU : DefaultTexture!.repeatU;
@@ -263,7 +263,7 @@ namespace LibreMetaverse
                 }
             }
 
-            /// <summary></summary>
+            /// <summary>The number of times the texture repeats across the face, vertically</summary>
             public float RepeatV
             {
                 get => (hasAttribute & TextureAttributes.RepeatV) != 0 ? repeatV : DefaultTexture!.repeatV;
@@ -274,7 +274,7 @@ namespace LibreMetaverse
                 }
             }
 
-            /// <summary></summary>
+            /// <summary>The texture's offset on the face, horizontally</summary>
             public float OffsetU
             {
                 get => (hasAttribute & TextureAttributes.OffsetU) != 0 ? offsetU : DefaultTexture!.offsetU;
@@ -285,7 +285,7 @@ namespace LibreMetaverse
                 }
             }
 
-            /// <summary></summary>
+            /// <summary>The texture's offset on the face, vertically</summary>
             public float OffsetV
             {
                 get => (hasAttribute & TextureAttributes.OffsetV) != 0 ? offsetV : DefaultTexture!.offsetV;
@@ -296,7 +296,7 @@ namespace LibreMetaverse
                 }
             }
 
-            /// <summary></summary>
+            /// <summary>The texture's rotation on the face, in radians</summary>
             public float Rotation
             {
                 get => (hasAttribute & TextureAttributes.Rotation) != 0 ? rotation : DefaultTexture!.rotation;
@@ -307,7 +307,7 @@ namespace LibreMetaverse
                 }
             }
 
-            /// <summary></summary>
+            /// <summary>The face's glow amount, from 0.0 (none) to 1.0 (full)</summary>
             public float Glow
             {
                 get => (hasAttribute & TextureAttributes.Glow) != 0 ? glow : DefaultTexture!.glow;
@@ -318,7 +318,7 @@ namespace LibreMetaverse
                 }
             }
 
-            /// <summary></summary>
+            /// <summary>The type of bump-mapping applied to this face</summary>
             public Bumpiness Bump
             {
                 get
@@ -420,7 +420,7 @@ namespace LibreMetaverse
                 }
             }
 
-            /// <summary></summary>
+            /// <summary>The UUID of the texture asset applied to this face</summary>
             public UUID TextureID
             {
                 get => (hasAttribute & TextureAttributes.TextureID) != 0 ? textureID : (DefaultTexture?.textureID ?? UUID.Zero);
@@ -431,7 +431,7 @@ namespace LibreMetaverse
                 }
             }
 
-            /// <summary></summary>
+            /// <summary>The legacy (non-PBR) material asset UUID for this face</summary>
             public UUID MaterialID
             {
                 get => (hasAttribute & TextureAttributes.MaterialID) != 0 ? materialID : (DefaultTexture?.materialID ?? UUID.Zero);
@@ -601,9 +601,11 @@ namespace LibreMetaverse
             public const int MAX_FACES = 45;
             public static readonly UUID WHITE_TEXTURE = new UUID("5748decc-f629-461c-9a36-a35a221fe21f");
 
-            /// <summary></summary>
+            /// <summary>The default face, whose properties every other face inherits unless
+            /// explicitly overridden</summary>
             public TextureEntryFace? DefaultTexture;
-            /// <summary></summary>
+            /// <summary>Per-face overrides, indexed by face number; a null entry inherits every
+            /// property from <see cref="DefaultTexture"/></summary>
             public TextureEntryFace[] FaceTextures = new TextureEntryFace[MAX_FACES];
 
             /// <summary>
@@ -1329,19 +1331,19 @@ namespace LibreMetaverse
         /// </summary>
         public struct TextureAnimation : IEquatable<TextureAnimation>
         {
-            /// <summary></summary>
+            /// <summary>How the animation plays: looping, reversed, ping-pong, smooth, or rotating</summary>
             public TextureAnimMode Flags;
-            /// <summary></summary>
+            /// <summary>The face to animate, or a value indicating every face</summary>
             public uint Face;
-            /// <summary></summary>
+            /// <summary>The number of frames the texture is divided into horizontally</summary>
             public uint SizeX;
-            /// <summary></summary>
+            /// <summary>The number of frames the texture is divided into vertically</summary>
             public uint SizeY;
-            /// <summary></summary>
+            /// <summary>The frame to start the animation at</summary>
             public float Start;
-            /// <summary></summary>
+            /// <summary>The number of frames to animate through</summary>
             public float Length;
-            /// <summary></summary>
+            /// <summary>The animation's speed, in frames per second</summary>
             public float Rate;
 
             /// <summary>
@@ -1465,9 +1467,9 @@ namespace LibreMetaverse
 
         #region Public Members
 
-        /// <summary></summary>
+        /// <summary>The prim's texture entry, describing the texture and material of every face</summary>
         public TextureEntry? Textures;
-        /// <summary></summary>
+        /// <summary>The prim's texture animation settings, if any (set with llSetTextureAnim)</summary>
         public TextureAnimation TextureAnim;
 
         #endregion Public Members

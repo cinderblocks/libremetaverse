@@ -258,43 +258,43 @@ namespace LibreMetaverse
     /// </summary>
     public struct GroupAccountSummary
     {
-        /// <summary></summary>
+        /// <summary>The number of days in each accounting interval</summary>
         public int IntervalDays;
-        /// <summary></summary>
+        /// <summary>Which accounting interval this summary covers (0 for the current interval)</summary>
         public int CurrentInterval;
-        /// <summary></summary>
+        /// <summary>The start date of this interval</summary>
         public string StartDate;
-        /// <summary></summary>
+        /// <summary>The group's L$ balance</summary>
         public int Balance;
-        /// <summary></summary>
+        /// <summary>Total L$ credited to the group this interval</summary>
         public int TotalCredits;
-        /// <summary></summary>
+        /// <summary>Total L$ debited from the group this interval</summary>
         public int TotalDebits;
-        /// <summary></summary>
+        /// <summary>Tax charged this interval for objects owned by the group</summary>
         public int ObjectTaxCurrent;
-        /// <summary></summary>
+        /// <summary>Tax charged this interval for light-emitting objects owned by the group</summary>
         public int LightTaxCurrent;
-        /// <summary></summary>
+        /// <summary>Tax charged this interval for land owned by the group</summary>
         public int LandTaxCurrent;
-        /// <summary></summary>
+        /// <summary>General group dues charged this interval</summary>
         public int GroupTaxCurrent;
-        /// <summary></summary>
+        /// <summary>Fee charged this interval for parcel search (directory) listings</summary>
         public int ParcelDirFeeCurrent;
-        /// <summary></summary>
+        /// <summary>Estimated object tax for the upcoming interval</summary>
         public int ObjectTaxEstimate;
-        /// <summary></summary>
+        /// <summary>Estimated light tax for the upcoming interval</summary>
         public int LightTaxEstimate;
-        /// <summary></summary>
+        /// <summary>Estimated land tax for the upcoming interval</summary>
         public int LandTaxEstimate;
-        /// <summary></summary>
+        /// <summary>Estimated group dues for the upcoming interval</summary>
         public int GroupTaxEstimate;
-        /// <summary></summary>
+        /// <summary>Estimated parcel directory fee for the upcoming interval</summary>
         public int ParcelDirFeeEstimate;
-        /// <summary></summary>
+        /// <summary>Number of group members whose tier is not exempt from group tax</summary>
         public int NonExemptMembers;
-        /// <summary></summary>
+        /// <summary>The date taxes were last charged</summary>
         public string LastTaxDate;
-        /// <summary></summary>
+        /// <summary>The date taxes will next be charged</summary>
         public string TaxDate;
     }
 
@@ -406,17 +406,17 @@ namespace LibreMetaverse
     /// </summary>
     public enum GroupRoleUpdate : uint
     {
-        /// <summary></summary>
+        /// <summary>No change</summary>
         NoUpdate,
-        /// <summary></summary>
+        /// <summary>Update the role's name, title, or description</summary>
         UpdateData,
-        /// <summary></summary>
+        /// <summary>Update the role's powers</summary>
         UpdatePowers,
-        /// <summary></summary>
+        /// <summary>Update both the role's data and its powers</summary>
         UpdateAll,
-        /// <summary></summary>
+        /// <summary>Create a new role</summary>
         Create,
-        /// <summary></summary>
+        /// <summary>Delete the role</summary>
         Delete
     }
 

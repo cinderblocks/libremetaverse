@@ -306,10 +306,12 @@ namespace LibreMetaverse
         /// <summary>Get the simulator the object is located</summary>
         public Simulator Simulator { get; }
 
-        /// <summary></summary>
+        /// <summary>The object's properties: name, description, permissions, and sale info</summary>
         public Primitive.ObjectProperties Properties { get; }
 
-        /// <summary></summary>
+        /// <summary>The RequestFlags value from the request that produced this reply; nominally a
+        /// bug-report type, but usable as an arbitrary round-trip tag since the simulator echoes it
+        /// back unchanged</summary>
         public ReportType Type { get; }
 
         public ObjectPropertiesFamilyEventArgs(Simulator simulator, Primitive.ObjectProperties props, ReportType type)
@@ -332,10 +334,11 @@ namespace LibreMetaverse
         /// <summary>Get the primitive details</summary>
         public Primitive Prim { get; }
 
-        /// <summary></summary>
+        /// <summary>The updated position, velocity, rotation, and other movement data</summary>
         public ObjectMovementUpdate Update { get; }
 
-        /// <summary></summary>
+        /// <summary>The region's time dilation at the time of the update, as a fraction of normal
+        /// speed out of 65535 (65535 = full speed, lower under load)</summary>
         public ushort TimeDilation { get; }
 
         public TerseObjectUpdateEventArgs(Simulator simulator, Primitive prim, ObjectMovementUpdate update, ushort timeDilation)
@@ -358,16 +361,16 @@ namespace LibreMetaverse
         /// <summary>Get the primitive details</summary>
         public Primitive Prim { get; }
 
-        /// <summary></summary>
+        /// <summary>The prim's shape parameters: PCode, material, and path/profile data</summary>
         public Primitive.ConstructionData ConstructionData { get; }
 
-        /// <summary></summary>
+        /// <summary>The raw object data block this update was decoded from</summary>
         public ObjectUpdatePacket.ObjectDataBlock Block { get; }
 
-        /// <summary></summary>
+        /// <summary>The updated position, velocity, rotation, and other movement data</summary>
         public ObjectMovementUpdate Update { get; }
 
-        /// <summary></summary>
+        /// <summary>The object's attached name-value pairs, for example attachment point and item ID</summary>
         public NameValue[] NameValues { get; }
 
         public ObjectDataBlockUpdateEventArgs(Simulator simulator, Primitive prim, Primitive.ConstructionData constructionData,
@@ -424,13 +427,14 @@ namespace LibreMetaverse
         /// <summary>Get the simulator the object is located</summary>
         public Simulator Simulator { get; }
 
-        /// <summary></summary>
+        /// <summary>The avatar whose sit status changed</summary>
         public Avatar Avatar { get; }
 
-        /// <summary></summary>
+        /// <summary>The local ID of the object the avatar is now sitting on, or 0 if it is standing</summary>
         public uint SittingOn { get; }
 
-        /// <summary></summary>
+        /// <summary>The local ID of the object the avatar was previously sitting on, or 0 if it
+        /// was standing</summary>
         public uint OldSeat { get; }
 
         public AvatarSitChangedEventArgs(Simulator simulator, Avatar avatar, uint sittingOn, uint oldSeat)
@@ -450,13 +454,13 @@ namespace LibreMetaverse
         /// <summary>Get the simulator the object is located</summary>
         public Simulator Simulator { get; }
 
-        /// <summary></summary>
+        /// <summary>The UUID of the object being paid</summary>
         public UUID ObjectID { get; }
 
-        /// <summary></summary>
+        /// <summary>The object's default pay price, set with llSetPayPrice</summary>
         public int DefaultPrice { get; }
 
-        /// <summary></summary>
+        /// <summary>The preset price amounts shown as pay buttons, set with llSetPayPrice</summary>
         public int[] ButtonPrices { get; }
 
         public PayPriceReplyEventArgs(Simulator simulator, UUID objectID, int defaultPrice, int[] buttonPrices)

@@ -44,20 +44,20 @@ namespace LibreMetaverse
             Unknown = -1,
             /// <summary>String value</summary>
             String,
-            /// <summary></summary>
+            /// <summary>32-bit floating point value</summary>
             F32,
-            /// <summary></summary>
+            /// <summary>32-bit signed integer value</summary>
             S32,
-            /// <summary></summary>
+            /// <summary>Three-component vector value</summary>
             VEC3,
-            /// <summary></summary>
+            /// <summary>32-bit unsigned integer value</summary>
             U32,
             /// <summary>Deprecated</summary>
             [Obsolete]
             CAMERA,
             /// <summary>String value, but designated as an asset</summary>
             Asset,
-            /// <summary></summary>
+            /// <summary>64-bit unsigned integer value</summary>
             U64
         }
 
@@ -66,45 +66,45 @@ namespace LibreMetaverse
         /// </summary>
         public enum ClassType
         {
-            /// <summary></summary>
+            /// <summary>Unknown class</summary>
             Unknown = -1,
-            /// <summary></summary>
+            /// <summary>The value can only be set by the simulator, not by a script</summary>
             ReadOnly,
-            /// <summary></summary>
+            /// <summary>The value can be set by a script</summary>
             ReadWrite,
-            /// <summary></summary>
+            /// <summary>Changing the value triggers a callback</summary>
             Callback
         }
 
         /// <summary>
-        /// 
+        ///
         /// </summary>
         public enum SendtoType
         {
-            /// <summary></summary>
+            /// <summary>Unknown destination</summary>
             Unknown = -1,
-            /// <summary></summary>
+            /// <summary>Sent to the simulator only</summary>
             Sim,
-            /// <summary></summary>
+            /// <summary>Sent to the simulator and the data server</summary>
             DataSim,
-            /// <summary></summary>
+            /// <summary>Sent to the simulator and the viewer</summary>
             SimViewer,
-            /// <summary></summary>
+            /// <summary>Sent to the simulator, the data server, and the viewer</summary>
             DataSimViewer
         }
 
         #endregion Enums
 
 
-        /// <summary></summary>
+        /// <summary>The attribute's name, for example FirstName or LastName</summary>
         public string Name;
-        /// <summary></summary>
+        /// <summary>The value's data type</summary>
         public ValueType Type;
-        /// <summary></summary>
+        /// <summary>How the value can be modified</summary>
         public ClassType Class;
-        /// <summary></summary>
+        /// <summary>Which systems this value is sent to</summary>
         public SendtoType Sendto;
-        /// <summary></summary>
+        /// <summary>The value itself, of the type given by <see cref="Type"/></summary>
         public object? Value;
 
 

@@ -45,7 +45,7 @@ namespace LibreMetaverse.Messages.Linden
     {
         /// <summary>The <see cref="UUID"/> of the agent</summary>
         public UUID AgentID;
-        /// <summary></summary>
+        /// <summary>An opaque location identifier; the viewer reads it but does not otherwise use it</summary>
         public int LocationID;
         /// <summary>The simulators handle the agent teleported to</summary>
         public ulong RegionHandle;
@@ -346,7 +346,7 @@ namespace LibreMetaverse.Messages.Linden
     /// </summary>
     public class TeleportFailedMessage : IMessage
     {
-        /// <summary></summary>
+        /// <summary>Extra, implementation-specific data about the failure; typically empty</summary>
         public string ExtraParams;
         /// <summary>A string key of the reason the teleport failed e.g. CouldntTPCloser
         /// Which could be used to look up a value in a dictionary or enum</summary>
@@ -651,14 +651,14 @@ namespace LibreMetaverse.Messages.Linden
         public Vector3 AABBMin;
         /// <summary>Total parcel land area</summary>
         public int Area;
-        /// <summary></summary>
+        /// <summary>The auction ID of the parcel, or zero if it is not up for auction</summary>
         public uint AuctionID;
         /// <summary>Key of authorized buyer</summary>
         public UUID AuthBuyerID;
-        /// <summary>Bitmap describing land layout in 4x4m squares across the 
+        /// <summary>Bitmap describing land layout in 4x4m squares across the
         /// entire region</summary>
         public byte[] Bitmap;
-        /// <summary></summary>
+        /// <summary>The parcel's search category, for example Residential or Shopping</summary>
         public ParcelCategory Category;
         /// <summary>Date land was claimed</summary>
         public DateTime ClaimDate;
@@ -666,16 +666,17 @@ namespace LibreMetaverse.Messages.Linden
         public int ClaimPrice;
         /// <summary>Parcel Description</summary>
         public string Desc = string.Empty;
-        /// <summary></summary>
+        /// <summary>The parcel's usage flags, for example AllowFly, AllowTerraform or ForSale</summary>
         public ParcelFlags ParcelFlags;
-        /// <summary></summary>
+        /// <summary>The UUID of the group this parcel is set to, or deeded to if <see cref="IsGroupOwned"/>
+        /// is true</summary>
         public UUID GroupID;
         /// <summary>Total number of primitives owned by the parcel group on 
         /// this parcel</summary>
         public int GroupPrims;
         /// <summary>Whether the land is deeded to a group or not</summary>
         public bool IsGroupOwned;
-        /// <summary></summary>
+        /// <summary>How teleports into this parcel are handled: via a landing point, direct, or unset</summary>
         public LandingType LandingType;
         /// <summary>Maximum number of primitives this parcel supports</summary>
         public int MaxPrims;
@@ -692,7 +693,8 @@ namespace LibreMetaverse.Messages.Linden
         public string Name = string.Empty;
         /// <summary>Autoreturn value in minutes for others' objects</summary>
         public int OtherCleanTime;
-        /// <summary></summary>
+        /// <summary>The total number of contiguous 4x4 meter blocks contained in this parcel owned
+        /// by a group or agent other than your own</summary>
         public int OtherCount;
         /// <summary>Total number of other primitives on this parcel</summary>
         public int OtherPrims;
@@ -701,25 +703,28 @@ namespace LibreMetaverse.Messages.Linden
         /// <summary>Total number of primitives owned by the parcel owner on 
         /// this parcel</summary>
         public int OwnerPrims;
-        /// <summary></summary>
+        /// <summary>The region's prim-count bonus multiplier applied to this parcel's prim allowance</summary>
         public float ParcelPrimBonus;
         /// <summary>How long is pass valid for</summary>
         public float PassHours;
         /// <summary>Price for a temporary pass</summary>
         public int PassPrice;
-        /// <summary></summary>
+        /// <summary>Deprecated, Value appears to always be 0</summary>
         public int PublicCount;
         /// <summary>Disallows people outside the parcel from being able to see in</summary>
         public bool Privacy;
-        /// <summary></summary>
+        /// <summary>Whether the region denies access to anonymous avatars (no payment info on file)</summary>
         public bool RegionDenyAnonymous;
-        /// <summary></summary>
+        /// <summary>Whether the region denies access to agents who are not Identified (deprecated;
+        /// the viewer parses this but no longer applies it)</summary>
         public bool RegionDenyIdentified;
-        /// <summary></summary>
+        /// <summary>Whether the region denies access to agents who are not Transacted (deprecated;
+        /// the viewer parses this but no longer applies it)</summary>
         public bool RegionDenyTransacted;
         /// <summary>True if the region denies access to age unverified users</summary>
         public bool RegionDenyAgeUnverified;
-        /// <summary></summary>
+        /// <summary>Whether the region disallows pushing (llPushObject), overriding the parcel's
+        /// own push setting</summary>
         public bool RegionPushOverride;
         /// <summary>This field is no longer used</summary>
         public int RentPrice;
@@ -735,7 +740,8 @@ namespace LibreMetaverse.Messages.Linden
         /// selecting and sitting on in this parcel
         /// </summary>
         public int SelectedPrims;
-        /// <summary></summary>
+        /// <summary>The total number of contiguous 4x4 meter blocks your agent owns within this
+        /// parcel</summary>
         public int SelfCount;
         /// <summary>
         /// A number which increments by 1, starting at 0 for each ParcelProperties request. 
@@ -747,7 +753,8 @@ namespace LibreMetaverse.Messages.Linden
         public int SimWideMaxPrims;
         /// <summary>Total primitives across the entire simulator</summary>
         public int SimWideTotalPrims;
-        /// <summary></summary>
+        /// <summary>Echoes the snapSelection flag of the request this reply answers, useful for
+        /// snapping focus to a single parcel</summary>
         public bool SnapSelection;
         /// <summary>Key of parcel snapshot</summary>
         public UUID SnapshotID;
@@ -755,9 +762,11 @@ namespace LibreMetaverse.Messages.Linden
         public ParcelStatus Status;
         /// <summary>Total number of primitives on this parcel</summary>
         public int TotalPrims;
-        /// <summary></summary>
+        /// <summary>The parcel's landing point position, used when <see cref="LandingType"/> is
+        /// LandingPoint</summary>
         public Vector3 UserLocation;
-        /// <summary></summary>
+        /// <summary>The look-at direction an avatar faces when arriving at the parcel's landing
+        /// point</summary>
         public Vector3 UserLookAt;
         /// <summary>A description of the media</summary>
         public string MediaDesc = string.Empty;
@@ -987,41 +996,45 @@ namespace LibreMetaverse.Messages.Linden
         /// <summary>A string containing the description of the media which can be played
         /// to visitors</summary>
         public string MediaDesc;
-        /// <summary></summary>
+        /// <summary>The height of the media, in pixels, to set</summary>
         public int MediaHeight;
-        /// <summary></summary>
+        /// <summary>true if the viewer should loop the media</summary>
         public bool MediaLoop;
-        /// <summary></summary>
+        /// <summary>The asset UUID of the texture which, when applied to a primitive, will
+        /// display the media, to set</summary>
         public UUID MediaID;
-        /// <summary></summary>
+        /// <summary>The mime type of the media, to set</summary>
         public string MediaType;
-        /// <summary></summary>
+        /// <summary>A URL which points to any Quicktime supported media type, to set</summary>
         public string MediaURL;
-        /// <summary></summary>
+        /// <summary>The width of the media, in pixels, to set</summary>
         public int MediaWidth;
-        /// <summary></summary>
+        /// <summary>A URL for the music stream, to set</summary>
         public string MusicURL;
-        /// <summary></summary>
+        /// <summary>The parcel name to set</summary>
         public string Name;
-        /// <summary></summary>
+        /// <summary>true to obscure (hide) the media URL</summary>
         public bool ObscureMedia;
-        /// <summary></summary>
+        /// <summary>true to obscure (hide) the music URL</summary>
         public bool ObscureMusic;
-        /// <summary></summary>
+        /// <summary>The parcel's usage flags to set, for example AllowFly, AllowTerraform or
+        /// ForSale</summary>
         public ParcelFlags ParcelFlags;
-        /// <summary></summary>
+        /// <summary>How long a temporary pass is valid for, to set</summary>
         public float PassHours;
-        /// <summary></summary>
+        /// <summary>The price for a temporary pass, to set</summary>
         public uint PassPrice;
-        /// <summary></summary>
+        /// <summary>true to disallow people outside the parcel from being able to see in</summary>
         public bool Privacy;
-        /// <summary></summary>
+        /// <summary>The parcel's sale price to set, only useful if ForSale is also set</summary>
         public uint SalePrice;
-        /// <summary></summary>
+        /// <summary>The UUID of the parcel snapshot to set</summary>
         public UUID SnapshotID;
-        /// <summary></summary>
+        /// <summary>The landing point position to set, used when <see cref="Landing"/> is
+        /// LandingPoint</summary>
         public Vector3 UserLocation;
-        /// <summary></summary>
+        /// <summary>The look-at direction an avatar should face when arriving at the parcel's
+        /// landing point, to set</summary>
         public Vector3 UserLookAt;
         /// <summary> true if avatars in this parcel should be invisible to people outside</summary>
         public bool SeeAVs;
@@ -2189,9 +2202,9 @@ namespace LibreMetaverse.Messages.Linden
     /// </summary>
     public class ProvisionVoiceAccountRequestMessage : IMessage
     {
-        /// <summary></summary>
+        /// <summary>The temporary voice account password</summary>
         public string Password;
-        /// <summary></summary>
+        /// <summary>The temporary voice account username</summary>
         public string Username;
 
         /// <summary>
@@ -2801,7 +2814,7 @@ namespace LibreMetaverse.Messages.Linden
     /// <summary>Base class for Map Layers via Capabilities</summary>
     public abstract class MapLayerMessageBase
     {
-        /// <summary></summary>
+        /// <summary>Request/reply flags; always 0 in practice</summary>
         public int Flags;
 
         /// <summary>
@@ -3184,7 +3197,7 @@ namespace LibreMetaverse.Messages.Linden
     {
         /// <summary>The Session ID</summary>
         public UUID SessionID;
-        /// <summary></summary>
+        /// <summary>The UUID of the agent this mute update applies to</summary>
         public UUID AgentID;
         /// <summary>A list containing Key/Value pairs, known valid values:
         /// key: text value: true/false - allow/disallow specified agents ability to use text in session
@@ -3192,7 +3205,7 @@ namespace LibreMetaverse.Messages.Linden
         /// </summary>
         /// <remarks>"text" or "voice"</remarks>
         public string RequestKey;
-        /// <summary></summary>
+        /// <summary>The value to set for <see cref="RequestKey"/>: true to allow, false to disallow</summary>
         public bool RequestValue;
 
         public ChatSessionRequestMuteUpdate()

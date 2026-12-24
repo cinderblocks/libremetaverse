@@ -69,85 +69,87 @@ namespace LibreMetaverse
 
             // Less frequently updated fields — volatile provides memory visibility without lock overhead
             private volatile int _lastLag;
-            /// <summary></summary>
+            /// <summary>The round-trip time of the most recent ping, in milliseconds</summary>
             public int LastLag { get => _lastLag; set => _lastLag = value; }
             private volatile int _missedPings;
-            /// <summary></summary>
+            /// <summary>The number of pings sent without receiving a pong; not currently updated</summary>
             public int MissedPings { get => _missedPings; set => _missedPings = value; }
             private volatile float _dilation;
-            /// <summary></summary>
+            /// <summary>The region's time dilation (1.0 = full speed)</summary>
             public float Dilation { get => _dilation; set => _dilation = value; }
             private volatile int _fps;
-            /// <summary></summary>
+            /// <summary>The region's frames per second</summary>
             public int FPS { get => _fps; set => _fps = value; }
             private volatile float _physicsFPS;
-            /// <summary></summary>
+            /// <summary>The region's physics frames per second</summary>
             public float PhysicsFPS { get => _physicsFPS; set => _physicsFPS = value; }
             private volatile float _agentUpdates;
-            /// <summary></summary>
+            /// <summary>Agent updates processed per second</summary>
             public float AgentUpdates { get => _agentUpdates; set => _agentUpdates = value; }
             private volatile float _frameTime;
-            /// <summary></summary>
+            /// <summary>Milliseconds spent per frame</summary>
             public float FrameTime { get => _frameTime; set => _frameTime = value; }
             private volatile float _netTime;
-            /// <summary></summary>
+            /// <summary>Milliseconds spent on networking per frame</summary>
             public float NetTime { get => _netTime; set => _netTime = value; }
             private volatile float _physicsTime;
-            /// <summary></summary>
+            /// <summary>Milliseconds spent on physics per frame</summary>
             public float PhysicsTime { get => _physicsTime; set => _physicsTime = value; }
             private volatile float _imageTime;
-            /// <summary></summary>
+            /// <summary>Milliseconds spent on texture processing per frame</summary>
             public float ImageTime { get => _imageTime; set => _imageTime = value; }
             private volatile float _scriptTime;
-            /// <summary></summary>
+            /// <summary>Milliseconds spent running scripts per frame</summary>
             public float ScriptTime { get => _scriptTime; set => _scriptTime = value; }
             private volatile float _agentTime;
-            /// <summary></summary>
+            /// <summary>Milliseconds spent updating agents per frame</summary>
             public float AgentTime { get => _agentTime; set => _agentTime = value; }
             private volatile float _otherTime;
-            /// <summary></summary>
+            /// <summary>Milliseconds spent on other simulator tasks per frame</summary>
             public float OtherTime { get => _otherTime; set => _otherTime = value; }
             private volatile int _objects;
-            /// <summary></summary>
+            /// <summary>The number of objects (tasks) in the region</summary>
             public int Objects { get => _objects; set => _objects = value; }
             private volatile int _scriptedObjects;
-            /// <summary></summary>
+            /// <summary>The number of active objects (tasks) in the region</summary>
             public int ScriptedObjects { get => _scriptedObjects; set => _scriptedObjects = value; }
             private volatile int _agents;
-            /// <summary></summary>
+            /// <summary>The number of agents (avatars) in the region</summary>
             public int Agents { get => _agents; set => _agents = value; }
             private volatile int _childAgents;
-            /// <summary></summary>
+            /// <summary>The number of child agents (avatars with a presence here, but whose main
+            /// agent is in a neighboring region) in the region</summary>
             public int ChildAgents { get => _childAgents; set => _childAgents = value; }
             private volatile int _activeScripts;
-            /// <summary></summary>
+            /// <summary>The number of active scripts in the region</summary>
             public int ActiveScripts { get => _activeScripts; set => _activeScripts = value; }
             private volatile int _lslips;
-            /// <summary></summary>
+            /// <summary>LSL instructions executed per second</summary>
             public int LSLIPS { get => _lslips; set => _lslips = value; }
             private volatile int _inpps;
-            /// <summary></summary>
+            /// <summary>Incoming packets per second</summary>
             public int INPPS { get => _inpps; set => _inpps = value; }
             private volatile int _outpps;
-            /// <summary></summary>
+            /// <summary>Outgoing packets per second</summary>
             public int OUTPPS { get => _outpps; set => _outpps = value; }
             private volatile int _pendingDownloads;
-            /// <summary></summary>
+            /// <summary>The number of asset downloads waiting to complete</summary>
             public int PendingDownloads { get => _pendingDownloads; set => _pendingDownloads = value; }
             private volatile int _pendingUploads;
-            /// <summary></summary>
+            /// <summary>The number of asset uploads waiting to complete</summary>
             public int PendingUploads { get => _pendingUploads; set => _pendingUploads = value; }
             private volatile int _virtualSize;
-            /// <summary></summary>
+            /// <summary>The simulator process's virtual memory size, in KB</summary>
             public int VirtualSize { get => _virtualSize; set => _virtualSize = value; }
             private volatile int _residentSize;
-            /// <summary></summary>
+            /// <summary>The simulator process's resident memory size, in KB</summary>
             public int ResidentSize { get => _residentSize; set => _residentSize = value; }
             private volatile int _pendingLocalUploads;
-            /// <summary></summary>
+            /// <summary>The number of local (same-simulator) asset uploads waiting to complete</summary>
             public int PendingLocalUploads { get => _pendingLocalUploads; set => _pendingLocalUploads = value; }
             private volatile int _unackedBytes;
-            /// <summary></summary>
+            /// <summary>The total bytes of reliable data sent to this simulator that have not yet
+            /// been acknowledged</summary>
             public int UnackedBytes { get => _unackedBytes; set => _unackedBytes = value; }
 
             // Atomic operations
@@ -226,51 +228,60 @@ namespace LibreMetaverse
         /// <summary>A 64x64 grid of parcel coloring values. The values stored 
         /// in this array are of the <see cref="ParcelArrayType"/> type</summary>
         public byte[] ParcelOverlay = new byte[4096];
-        /// <summary></summary>
+        /// <summary>The number of parcel overlay packets received so far, out of the total needed
+        /// to fully populate <see cref="ParcelOverlay"/></summary>
         public int ParcelOverlaysReceived;
-        /// <summary></summary>
+        /// <summary>The high elevation threshold for terrain texture blending at the region's
+        /// southwest corner</summary>
         public float TerrainHeightRange00;
-        /// <summary></summary>
+        /// <summary>The high elevation threshold for terrain texture blending at the region's
+        /// northwest corner</summary>
         public float TerrainHeightRange01;
-        /// <summary></summary>
+        /// <summary>The high elevation threshold for terrain texture blending at the region's
+        /// southeast corner</summary>
         public float TerrainHeightRange10;
-        /// <summary></summary>
+        /// <summary>The high elevation threshold for terrain texture blending at the region's
+        /// northeast corner</summary>
         public float TerrainHeightRange11;
-        /// <summary></summary>
+        /// <summary>The low elevation threshold for terrain texture blending at the region's
+        /// southwest corner</summary>
         public float TerrainStartHeight00;
-        /// <summary></summary>
+        /// <summary>The low elevation threshold for terrain texture blending at the region's
+        /// northwest corner</summary>
         public float TerrainStartHeight01;
-        /// <summary></summary>
+        /// <summary>The low elevation threshold for terrain texture blending at the region's
+        /// southeast corner</summary>
         public float TerrainStartHeight10;
-        /// <summary></summary>
+        /// <summary>The low elevation threshold for terrain texture blending at the region's
+        /// northeast corner</summary>
         public float TerrainStartHeight11;
-        /// <summary></summary>
+        /// <summary>The height of the water surface, in meters</summary>
         public float WaterHeight;
         /// <summary>UUID identifier of the owner of this Region</summary>
         public UUID SimOwner = UUID.Zero;
-        /// <summary></summary>
+        /// <summary>The lower-detail ground texture used at a distance for the lowest elevation band</summary>
         public UUID TerrainBase0 = UUID.Zero;
-        /// <summary></summary>
+        /// <summary>The lower-detail ground texture used at a distance for the low-middle elevation band</summary>
         public UUID TerrainBase1 = UUID.Zero;
-        /// <summary></summary>
+        /// <summary>The lower-detail ground texture used at a distance for the high-middle elevation band</summary>
         public UUID TerrainBase2 = UUID.Zero;
-        /// <summary></summary>
+        /// <summary>The lower-detail ground texture used at a distance for the highest elevation band</summary>
         public UUID TerrainBase3 = UUID.Zero;
-        /// <summary></summary>
+        /// <summary>The detailed ground texture used at close range for the lowest elevation band</summary>
         public UUID TerrainDetail0 = UUID.Zero;
-        /// <summary></summary>
+        /// <summary>The detailed ground texture used at close range for the low-middle elevation band</summary>
         public UUID TerrainDetail1 = UUID.Zero;
-        /// <summary></summary>
+        /// <summary>The detailed ground texture used at close range for the high-middle elevation band</summary>
         public UUID TerrainDetail2 = UUID.Zero;
-        /// <summary></summary>
+        /// <summary>The detailed ground texture used at close range for the highest elevation band</summary>
         public UUID TerrainDetail3 = UUID.Zero;
         /// <summary>true if your agent has Estate Manager rights on this region</summary>
         public bool IsEstateManager;
-        /// <summary></summary>
+        /// <summary>The region's flags, for example AllowDamage, AllowLandmark, or ExternallyVisible</summary>
         public RegionFlags Flags;
         /// <summary>Access level</summary>
         public SimAccess Access;
-        /// <summary></summary>
+        /// <summary>A multiplier applied to land-use fees for this region</summary>
         public float BillableFactor;
         /// <summary>Statistics information for this simulator and the
         /// connection to the simulator, calculated by the simulator itself
