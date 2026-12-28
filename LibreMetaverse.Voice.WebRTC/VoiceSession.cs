@@ -683,8 +683,8 @@ namespace LibreMetaverse.Voice.WebRTC
                 }
             }
 
-            //  Logger.Log($"Final local SDP offer:\n{pc.localDescription.sdp}", Helpers.LogLevel.Debug, _client);
             pc.localDescription.sdp.SessionName = "LibreMetaVoice";
+            _log.Debug($"Final local SDP offer:\n{pc.localDescription.sdp}", _client);
             pc.ondatachannel += (channel) =>
             {
                 _log.Debug($"Server created data channel: {channel.label} (id: {channel.id})", _client);
@@ -1455,7 +1455,9 @@ namespace LibreMetaverse.Voice.WebRTC
                 if (line.StartsWith("m=audio"))
                 {
                     inAudioSection = true;
-                    output.Add(line);
+                    // SIPSorcery offers the non-feedback SAVP profile; SL's WebRTC gateway
+                    // expects SAVPF (RTP/SAVPF carries RTCP feedback such as NACK/PLI).
+                    output.Add(line.Replace("RTP/SAVP ", "RTP/SAVPF "));
                     continue;
                 }
 
@@ -1464,9 +1466,11 @@ namespace LibreMetaverse.Voice.WebRTC
                     inAudioSection = false;
                 }
 
-                if (line.Contains("opus/48000"))
+                // SIPSorcery emits the codec name as "OPUS" (uppercase), so this match must be
+                // case-insensitive or the fmtp rewrite below never fires.
+                if (line.IndexOf("opus/48000", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    var match = Regex.Match(line, @"a=rtpmap:(\d+)\s+opus");
+                    var match = Regex.Match(line, @"a=rtpmap:(\d+)\s+opus", RegexOptions.IgnoreCase);
                     if (match.Success)
                     {
                         opusPayload = match.Groups[1].Value;
@@ -1480,6 +1484,14 @@ namespace LibreMetaverse.Voice.WebRTC
                     // EXACT parameters from spec - no extras
                     var fmtp = "minptime=10;useinbandfec=1;stereo=1;sprop-stereo=1;maxplaybackrate=48000";
                     output.Add($"a=fmtp:{opusPayload} {fmtp}");
+                    continue;
+                }
+
+                if (line.StartsWith("a=ice-options:"))
+                {
+                    // Drop SIPSorcery's "ice2" token - advertise trickle only, matching what
+                    // SL's WebRTC gateway expects.
+                    output.Add("a=ice-options:trickle");
                     continue;
                 }
 
