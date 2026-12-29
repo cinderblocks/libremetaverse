@@ -28,6 +28,7 @@ using LibreMetaverse.StructuredData;
 using SIPSorcery.Net;
 using SIPSorcery.SIP.App;
 using SIPSorcery.Sys;
+using SIPSorceryMedia.Abstractions;
 using System;
 using System.Collections.Concurrent;
 using System.IO;
@@ -450,6 +451,9 @@ namespace LibreMetaverse.Voice.WebRTC
                 // reprovision) before it finds one that works. Including every interface gives
                 // ICE the real LAN address as a candidate pair from the very first offer.
                 X_ICEIncludeAllInterfaceAddresses = true,
+                // SIPSorcery defaults to the non-feedback SAVP profile; SL's WebRTC gateway
+                // expects SAVPF (RTP/SAVPF carries RTCP feedback such as NACK/PLI).
+                X_UseRtpFeedbackProfile = true,
                 iceServers = iceServers
             }, 0, new PortRange(49152, 65535));
 
@@ -611,7 +615,18 @@ namespace LibreMetaverse.Voice.WebRTC
                 }
             }
 
-            var audioTrack = new MediaStreamTrack(_audioDevice?.Source?.GetAudioSourceFormats());
+            // SIPSorcery 11 rejects any offer whose SDP text was edited after createOffer()
+            // (setLocalDescription returns LocalDescriptionModified and leaves localDescription
+            // null), so the Opus format has to be correct as generated rather than patched
+            // afterward. Rebuild just the Opus entry with the exact parameters SL's gateway
+            // requires (RFC-spec fmtp string, lowercase codec name); leave any other offered
+            // format (e.g. telephone-event) untouched.
+            var sourceFormats = _audioDevice?.Source?.GetAudioSourceFormats() ?? new List<AudioFormat>();
+            var audioFormats = sourceFormats.Select(f => f.Codec == AudioCodecsEnum.OPUS
+                ? new AudioFormat(f.FormatID, "opus", f.ClockRate, f.ChannelCount,
+                    "minptime=10;useinbandfec=1;stereo=1;sprop-stereo=1;maxplaybackrate=48000")
+                : f).ToList();
+            var audioTrack = new MediaStreamTrack(audioFormats);
 
             pc.addTrack(audioTrack);
 
@@ -650,11 +665,6 @@ namespace LibreMetaverse.Voice.WebRTC
             };
 
             var offer = pc.createOffer();
-            var processedSdp = ProcessLocalSdp(offer.sdp.ToString());
-
-            // Assign the mangled SDP string directly
-            offer.sdp = processedSdp;
-
             await pc.setLocalDescription(offer).ConfigureAwait(false);
 
             // Safety net: if ICE gathering already completed before setLocalDescription returned
@@ -684,6 +694,20 @@ namespace LibreMetaverse.Voice.WebRTC
             }
 
             pc.localDescription.sdp.SessionName = "LibreMetaVoice";
+            // Drop SIPSorcery's "ice2" token - advertise trickle only, matching what SL's
+            // WebRTC gateway expects. This has to be a field edit on the already-accepted
+            // description rather than a re-submitted SDP string (see the comment above
+            // audioFormats): SIPSorcery 11 rejects any text it didn't generate itself.
+            foreach (var media in pc.localDescription.sdp.Media)
+            {
+                for (int i = 0; i < media.ExtraMediaAttributes.Count; i++)
+                {
+                    if (media.ExtraMediaAttributes[i].StartsWith("a=ice-options:"))
+                    {
+                        media.ExtraMediaAttributes[i] = "a=ice-options:trickle";
+                    }
+                }
+            }
             _log.Debug($"Final local SDP offer:\n{pc.localDescription.sdp}", _client);
             pc.ondatachannel += (channel) =>
             {
@@ -1441,64 +1465,6 @@ namespace LibreMetaverse.Voice.WebRTC
             }
             _log.Debug($"Remote SDP candidate summary: {total - dropped} kept, {dropped} dropped, {total} total", _client);
             return sb.ToString();
-        }
-
-        private string ProcessLocalSdp(string sdp)
-        {
-            var lines = sdp.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
-            var output = new List<string>();
-            string? opusPayload = null;
-            bool inAudioSection = false;
-
-            foreach (var line in lines)
-            {
-                if (line.StartsWith("m=audio"))
-                {
-                    inAudioSection = true;
-                    // SIPSorcery offers the non-feedback SAVP profile; SL's WebRTC gateway
-                    // expects SAVPF (RTP/SAVPF carries RTCP feedback such as NACK/PLI).
-                    output.Add(line.Replace("RTP/SAVP ", "RTP/SAVPF "));
-                    continue;
-                }
-
-                if (inAudioSection && line.StartsWith("m="))
-                {
-                    inAudioSection = false;
-                }
-
-                // SIPSorcery emits the codec name as "OPUS" (uppercase), so this match must be
-                // case-insensitive or the fmtp rewrite below never fires.
-                if (line.IndexOf("opus/48000", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    var match = Regex.Match(line, @"a=rtpmap:(\d+)\s+opus", RegexOptions.IgnoreCase);
-                    if (match.Success)
-                    {
-                        opusPayload = match.Groups[1].Value;
-                        output.Add($"a=rtpmap:{opusPayload} opus/48000/2");
-                        continue;
-                    }
-                }
-
-                if (!string.IsNullOrEmpty(opusPayload) && line.StartsWith($"a=fmtp:{opusPayload}"))
-                {
-                    // EXACT parameters from spec - no extras
-                    var fmtp = "minptime=10;useinbandfec=1;stereo=1;sprop-stereo=1;maxplaybackrate=48000";
-                    output.Add($"a=fmtp:{opusPayload} {fmtp}");
-                    continue;
-                }
-
-                if (line.StartsWith("a=ice-options:"))
-                {
-                    // Drop SIPSorcery's "ice2" token - advertise trickle only, matching what
-                    // SL's WebRTC gateway expects.
-                    output.Add("a=ice-options:trickle");
-                    continue;
-                }
-
-                output.Add(line);
-            }
-
-            return string.Join("\r\n", output);
         }
 
         // Returns true if this attempt reconnected successfully, false otherwise. The caller
