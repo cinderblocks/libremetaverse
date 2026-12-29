@@ -626,6 +626,13 @@ namespace LibreMetaverse.Voice.WebRTC
                 ? new AudioFormat(f.FormatID, "opus", f.ClockRate, f.ChannelCount,
                     "minptime=10;useinbandfec=1;stereo=1;sprop-stereo=1;maxplaybackrate=48000")
                 : f).ToList();
+            if (!sourceFormats.Any(f => f.Codec == AudioCodecsEnum.OPUS))
+            {
+                // Would silently repeat the exact failure mode #235 was filed over: a fixup
+                // that looks present in the diff but never actually fires against what the
+                // audio backend offers.
+                _log.Warn("No Opus entry found in the audio source's offered formats - offer will go out with whatever fmtp the backend defaults to.", _client);
+            }
             var audioTrack = new MediaStreamTrack(audioFormats);
 
             pc.addTrack(audioTrack);
