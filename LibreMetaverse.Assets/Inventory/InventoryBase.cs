@@ -30,29 +30,34 @@ using System.Threading;
 using LibreMetaverse.StructuredData;
 using MessagePack;
 
+// UUID's formatter is supplied at runtime by LibreMetaverse.Formatters.UUIDFormatterFactory
+// (registered in InventoryCache's resolver chain) - this project can't reference it directly,
+// so tell the source generator not to flag every UUID-typed member in this file.
+[assembly: MessagePackKnownType(typeof(LibreMetaverse.UUID))]
+
 namespace LibreMetaverse
 {
     /// <summary>
     /// Base Class for Inventory Items
     /// </summary>
     [MessagePackObject]
-    [Union(0, typeof(InventoryFolder))]
-    [Union(1, typeof(InventoryItem))]
-    [Union(2, typeof(InventoryAnimation))]
-    [Union(3, typeof(InventoryAttachment))]
-    [Union(4, typeof(InventoryCallingCard))]
-    [Union(5, typeof(InventoryCategory))]
-    [Union(6, typeof(InventoryGesture))]
-    [Union(7, typeof(InventoryLSL))]
-    [Union(8, typeof(InventoryLandmark))]
-    [Union(9, typeof(InventoryMaterial))]
-    [Union(10, typeof(InventoryNotecard))]
-    [Union(11, typeof(InventoryObject))]
-    [Union(12, typeof(InventorySettings))]
-    [Union(13, typeof(InventorySnapshot))]
-    [Union(14, typeof(InventorySound))]
-    [Union(15, typeof(InventoryTexture))]
-    [Union(16, typeof(InventoryWearable))]
+    [UnionTag(typeof(InventoryFolder), 0)]
+    [UnionTag(typeof(InventoryItem), 1)]
+    [UnionTag(typeof(InventoryAnimation), 2)]
+    [UnionTag(typeof(InventoryAttachment), 3)]
+    [UnionTag(typeof(InventoryCallingCard), 4)]
+    [UnionTag(typeof(InventoryCategory), 5)]
+    [UnionTag(typeof(InventoryGesture), 6)]
+    [UnionTag(typeof(InventoryLSL), 7)]
+    [UnionTag(typeof(InventoryLandmark), 8)]
+    [UnionTag(typeof(InventoryMaterial), 9)]
+    [UnionTag(typeof(InventoryNotecard), 10)]
+    [UnionTag(typeof(InventoryObject), 11)]
+    [UnionTag(typeof(InventorySettings), 12)]
+    [UnionTag(typeof(InventorySnapshot), 13)]
+    [UnionTag(typeof(InventorySound), 14)]
+    [UnionTag(typeof(InventoryTexture), 15)]
+    [UnionTag(typeof(InventoryWearable), 16)]
     public abstract partial class InventoryBase
     {
         /// <summary><see cref="LibreMetaverse.UUID"/> of item/folder</summary>

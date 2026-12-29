@@ -26,8 +26,6 @@
  */
 
 using MessagePack;
-using MessagePack.Formatters;
-using MessagePack.Resolvers;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -49,23 +47,23 @@ namespace LibreMetaverse
         /// Creates MessagePack serializer options for use in inventory cache serializing and deserializing
         /// </summary>
         /// <returns>MessagePack serializer options</returns>
+        // LibreMetaverse is a general-purpose library, not a Native AOT app, so the reflection
+        // tier in MessagePackFormatterFactory.Default (needed to serve [MessagePackObject] types
+        // the source generator didn't cover, e.g. consumers' own types) is an acceptable tradeoff.
+        // DefaultAot would silently drop support for those instead.
+#pragma warning disable IL3050, IL2026
         private static MessagePackSerializerOptions GetSerializerOptions()
         {
-            var resolver = MessagePack.Resolvers.CompositeResolver.Create(
-                new List<IMessagePackFormatter>()
-                {
-                    Formatters.UUIDFormatter.Instance,
-                },
-                new List<IFormatterResolver>
-                {
-                    StandardResolver.Instance,
-                }
-            );
+            var factory = MessagePackFormatterFactory.Combine(
+                Formatters.UUIDFormatterFactory.Instance,
+                MessagePackFormatterFactory.Default);
 
-            return MessagePackSerializerOptions
-                .Standard
-                .WithResolver(resolver);
+            return MessagePackSerializerOptions.Default with
+            {
+                Resolver = new MessagePackFormatterResolver(factory)
+            };
         }
+#pragma warning restore IL3050, IL2026
 
         /// <summary>
         /// Saves the current inventory structure to a cache file

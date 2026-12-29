@@ -4,7 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="CoreJ2K" Version="2.4.3.116" />
-    <PackageVersion Include="MessagePack" Version="3.1.12" />
+    <PackageVersion Include="MessagePack" Version="4.1.2" />
     <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.16" />
     <PackageVersion Include="Microsoft.NET.ILLink.Tasks" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Bcl.HashCode" Version="6.0.0" />
