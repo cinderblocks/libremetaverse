@@ -40,6 +40,11 @@ namespace LibreMetaverse.Voice.WebRTC
 
         // Chrome use in SDP two audio channels, but the audio itself contains only one channel,
         // so we must pass it as 2 channels in SDP but create a decoder/encoder with only one channel
+        //
+        // NOTE: VoiceSession.CreatePeerConnectionAsync rebuilds the fmtp string for the SL voice
+        // gateway (minptime/useinbandfec/stereo/sprop-stereo/maxplaybackrate only, dropping
+        // sprop-maxplaybackrate/sprop-maxcapturerate) before the offer is created - editing the
+        // fmtp here alone will not reach the wire for SL calls.
         public static readonly AudioFormat MEDIA_FORMAT_OPUS = new AudioFormat(111,
             "opus", SAMPLE_RATE, SAMPLE_RATE, 2,
             "minptime=10;useinbandfec=1;stereo=1;sprop-stereo=1;maxplaybackrate=48000;sprop-maxplaybackrate=48000;sprop-maxcapturerate=48000");
