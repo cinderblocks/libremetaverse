@@ -19,8 +19,17 @@ namespace LibreMetaverse.Formatters
     }
 
     public struct UUIDFormatter<TWriteBuffer, TReadBuffer> : IMessagePackFormatter<TWriteBuffer, TReadBuffer, UUID>
+#if NET9_0_OR_GREATER
+        // MessagePack's net9.0+ assembly writes through SerializerFoundation.BufferWriterWriteBuffer,
+        // which is a genuine ref struct (confirmed via reflection: IsByRefLike == true) - without
+        // "allows ref struct" here, this type simply cannot be constructed with that buffer type,
+        // reflectively or otherwise (CLR generic constraint validation rejects it outright).
+        where TWriteBuffer : struct, IWriteBuffer, allows ref struct
+        where TReadBuffer : struct, IReadBuffer, allows ref struct
+#else
         where TWriteBuffer : struct, IWriteBuffer
         where TReadBuffer : struct, IReadBuffer
+#endif
     {
         public void Initialize(MessagePackFormatterResolver resolver)
         {
@@ -43,17 +52,30 @@ namespace LibreMetaverse.Formatters
         }
     }
 
-    // The AOT-safe generic CreateFormatter<TWriteBuffer, TReadBuffer> overload MessagePack's
-    // own generator prefers isn't a uniform target across our TFMs: it doesn't exist at all on
-    // net481/netstandard2.1/net8.0, and on net9.0/net10.0 its type parameters use C# 13's
-    // "allows ref struct" - a constraint this struct would also need to declare, which is real
-    // behavioral surface, not just syntax, and this library isn't a Native AOT app that needs
-    // it. The reflection-based Type overload below (MakeGenericType/Activator.CreateInstance)
-    // is correct, just not AOT-safe, on every TFM we target.
+    // The Type-based CreateFormatter override below is reflection-based (MakeGenericType +
+    // Activator.CreateInstance), which works for every buffer type on net481/netstandard2.1/net8.0.
+    // On net9.0/net10.0, though, MessagePack's own buffer type (SerializerFoundation.
+    // BufferWriterWriteBuffer) is a genuine ref struct, and reflection cannot construct a generic
+    // type with a ref-struct type argument under any circumstances - this isn't an AOT-safety
+    // nicety to skip, the reflection path is simply incapable of it (confirmed via a real
+    // TypeLoadException from MakeGenericType). The generic CreateFormatter<TWriteBuffer,
+    // TReadBuffer> override below exists specifically to give those two TFMs a non-reflective path.
 #pragma warning disable MsgPack102, IL2071, IL3050
     public sealed class UUIDFormatterFactory : MessagePackFormatterFactory
     {
         public static readonly UUIDFormatterFactory Instance = new UUIDFormatterFactory();
+
+#if NET9_0_OR_GREATER
+        public override object? CreateFormatter<TWriteBuffer, TReadBuffer>(Type valueType)
+        {
+            if (valueType != typeof(UUID))
+            {
+                return null;
+            }
+
+            return new UUIDFormatter<TWriteBuffer, TReadBuffer>();
+        }
+#endif
 
         public override object? CreateFormatter(Type writeBufferType, Type readBufferType, Type valueType)
         {
