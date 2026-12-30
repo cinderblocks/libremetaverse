@@ -515,6 +515,45 @@ namespace LibreMetaverse.Tests
             Assert.DoesNotThrow(() => throttle.Dispose());
         }
 
+        [Test]
+        public async Task PacketsBeingSent_AreNotFailed_WhileTheRatesKeepChanging()
+        {
+            // AgentThrottle.Set can replace the buckets while the outgoing packet loop is acquiring tokens
+            using var throttle = new UdpThrottle(new ThrottleRates { Task = 446000f * 3 });
+            using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            int failures = 0;
+            int updates = 0;
+
+            var changer = Task.Run(() =>
+            {
+                while (!stop.IsCancellationRequested)
+                {
+                    throttle.Update(new ThrottleRates { Task = 446000f * 3 });
+                    updates++;
+                }
+            });
+            var senders = Enumerable.Range(0, 4).Select(sender => Task.Run(async () =>
+            {
+                while (!stop.IsCancellationRequested)
+                {
+                    try
+                    {
+                        await throttle.AcquireAsync(UdpThrottleCategory.Task, 100, CancellationToken.None);
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        Interlocked.Increment(ref failures);
+                    }
+                }
+            })).ToArray();
+
+            await Task.WhenAll(senders);
+            await changer;
+
+            Assert.That(updates, Is.GreaterThan(0));
+            Assert.That(failures, Is.EqualTo(0), "no acquire may fail because the buckets were replaced");
+        }
+
         #endregion The throttle
 
         #region The archive of received sequences

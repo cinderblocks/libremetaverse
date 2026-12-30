@@ -121,36 +121,85 @@ namespace LibreMetaverse
         /// Unthrottled packets return immediately. For throttled categories the
         /// call awaits until the token bucket has enough capacity.
         /// </summary>
+        /// <remarks>
+        /// <see cref="Update"/> replaces the buckets and disposes the old ones, so the limiter read
+        /// here can be disposed before or while this call uses it. Asking a disposed limiter for
+        /// tokens throws <see cref="ObjectDisposedException"/>, and a request already queued on it
+        /// completes with a lease that was not acquired. In both cases the packet asks again on the
+        /// bucket that is current now. Once the whole throttle is disposed, packets go through
+        /// unthrottled.
+        /// </remarks>
         public ValueTask AcquireAsync(UdpThrottleCategory category, int dataLength, CancellationToken ct)
         {
-            if (_disposed) return default;
-
-            var (limiter, tokenLimit) = category switch
+            while (true)
             {
-                UdpThrottleCategory.Task    => _task,
-                UdpThrottleCategory.Texture => _texture,
-                UdpThrottleCategory.Asset   => _asset,
-                _                           => (null!, 0),
-            };
+                if (_disposed) return default;
 
-            if (limiter == null) return default;
+                var (limiter, tokenLimit) = BucketFor(category);
+                if (limiter == null) return default;
 
-            // Clamp to tokenLimit so large packets never exceed the burst ceiling.
-            int tokens = Math.Max(1, Math.Min(dataLength, tokenLimit));
+                // Clamp to tokenLimit so large packets never exceed the burst ceiling.
+                int tokens = Math.Max(1, Math.Min(dataLength, tokenLimit));
 
-            var leaseTask = limiter.AcquireAsync(tokens, ct);
-            if (leaseTask.IsCompletedSuccessfully)
-            {
-                leaseTask.Result.Dispose();
-                return default;
+                ValueTask<RateLimitLease> leaseTask;
+                try
+                {
+                    leaseTask = limiter.AcquireAsync(tokens, ct);
+                    if (leaseTask.IsCompletedSuccessfully)
+                    {
+                        var lease = leaseTask.Result;
+                        bool acquired = lease.IsAcquired;
+                        lease.Dispose();
+                        if (acquired || !ShouldAskAgain(category, limiter)) return default;
+                        continue;
+                    }
+                }
+                catch (ObjectDisposedException)
+                {
+                    // Update or Dispose disposed this limiter after it was read above.
+                    if (!ShouldAskAgain(category, limiter)) return default;
+                    continue;
+                }
+
+                return AwaitOrAskAgainAsync(leaseTask, category, dataLength, ct, limiter);
             }
-
-            return AwaitAndDispose(leaseTask);
         }
 
-        private static async ValueTask AwaitAndDispose(ValueTask<RateLimitLease> leaseTask)
+        private (TokenBucketRateLimiter Limiter, int TokenLimit) BucketFor(UdpThrottleCategory category) =>
+            category switch
         {
-            using var _ = await leaseTask.ConfigureAwait(false);
+            UdpThrottleCategory.Task    => _task,
+            UdpThrottleCategory.Texture => _texture,
+            UdpThrottleCategory.Asset   => _asset,
+            _                           => (null!, 0),
+        };
+
+        // A request that did not get its tokens asks again only if Update has since put a new limiter
+        // in its place. A disposed throttle lets the packet through, as does a limiter that failed
+        // the request for any other reason.
+        private bool ShouldAskAgain(UdpThrottleCategory category, TokenBucketRateLimiter limiter)
+        {
+            return !_disposed && !ReferenceEquals(BucketFor(category).Limiter, limiter);
+        }
+
+        private async ValueTask AwaitOrAskAgainAsync(ValueTask<RateLimitLease> leaseTask, UdpThrottleCategory category,
+            int dataLength, CancellationToken ct, TokenBucketRateLimiter limiter)
+        {
+            bool acquired;
+            try
+            {
+                using var lease = await leaseTask.ConfigureAwait(false);
+                acquired = lease.IsAcquired;
+            }
+            catch (ObjectDisposedException)
+            {
+                acquired = false;
+            }
+
+            if (!acquired && ShouldAskAgain(category, limiter))
+            {
+                await AcquireAsync(category, dataLength, ct).ConfigureAwait(false);
+            }
         }
 
         /// <summary>
