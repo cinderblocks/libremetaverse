@@ -458,6 +458,8 @@ namespace LibreMetaverse
                     return "link_f";
                 case AssetType.Mesh:
                     return "mesh";
+                case AssetType.Material:
+                    return "material";
                 case AssetType.Widget:
                     return "widget";
                 case AssetType.Person:
